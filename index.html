@@ -11638,6 +11638,358 @@ function cnSet(k, v){
 }
 function cnReset(){ campSel.custom = null; renderCampaign() }
 
+/* =========================================================
+   CAMPAIGN VARIETY (2026-11-29)
+   · 3 new fields: Trade / Export, Corporate Training, Travel / Hospitality
+   · 10 story types that change how the arc opens, what the counterpart
+     presses on in the term sheet, and the last-minute ask at the close
+   10 story types × 15 fields × 2 sides = 300 base storylines, each with
+   5 company pairs, 5 problems, 5 shocks and several personalities.
+   Older campaigns have no story type and play exactly as before.
+   ========================================================= */
+CAMP_FIELDS.push(
+{id:'trade', name:'Trade / Export', pco:'Hanbit Steel', bco:'Saigon Build Supply', pd:'a Korean exporter of galvanized steel coil', bd:'a Vietnamese importer of construction materials',
+ pn:['Jaehyun Oh','m','Seojin Bae','f'], bn:['Linh Tran','f','Quang Le','m'], prod:'galvanized steel coil', deal:'an annual export contract for galvanized steel coil',
+ price:{label:'the price per tonne', unit:'money', fmt:'${v} per tonne', keys:'per (?:tonne|ton|mt)\\b|price per tonne|unit price|tonne price', P:[960,910,860], B:[780,830,880], step:10, round:5, range:[500,1500]},
+ volume:{label:'the annual tonnage', unit:'units', fmt:'{v} tonnes a year', keys:'tonnage|tonnes?|\\btons?\\b|volume|\\bmoq\\b|minimum (?:order|quantity)', P:[24000,20000,15000], B:[9000,12000,16000], step:1000, round:500, range:[2000,60000]},
+ sla:{label:'late-shipment penalties', fmt:'penalties capped at {v}% of the shipment value'},
+ pain:["Our last supplier shipped coil with zinc coating below spec. Two projects had to be redone.",'their last supplier shipped coil below the coating spec'],
+ deadline:["The first shipment has to land in Ho Chi Minh City before the rainy season stops work on site, so by the end of April.",'the first shipment must land by the end of April'],
+ driver:["Honestly, the bank financing our purchases wants a letter of credit from a supplier with a clean record. That matters more than a few dollars a tonne.",'their bank wants an L/C with a supplier that has a clean record'],
+ problems:[['provider','a coating-spec failure','the second shipment failed the coating-thickness test at the port','the customer refused 600 tonnes'],
+   ['buyer','a letter-of-credit discrepancy','the buyer\'s bank rejected the documents because the L/C expired before the latest shipment date','payment for 2,000 tonnes is stuck'],
+   ['shared','a port delay','the vessel was rolled to the next sailing: the booking was the seller\'s, but the buyer changed the destination port late','delivery slipped by three weeks']],
+ shocks:[['provider','a zinc price spike','zinc prices have risen 22% in a quarter',8],['buyer','a new anti-dumping duty','Vietnam has announced an anti-dumping duty on imported coated steel',10],['provider','a freight-rate surge','container and bulk freight rates have doubled on the route',6]]},
+{id:'edu', name:'Education / Corporate Training', pco:'BrightPath Learning', bco:'Hanseong Heavy Industries', pd:'a corporate business-English and leadership training provider', bd:'a Korean shipbuilder with eighteen thousand employees',
+ pn:['Claire Dawson','f','Ben Hartley','m'], bn:['Dongwook Seo','m','Hyejin Moon','f'], prod:'the BrightPath business English program', deal:'a two-year corporate training contract for the BrightPath business English program',
+ price:{label:'the price per learner', unit:'money', fmt:'${v} per learner a year', keys:'per (?:learner|participant|seat|head|person|employee)|price per learner|per head', P:[1200,1080,960], B:[780,880,1000], step:20, round:10, range:[300,3000]},
+ volume:{label:'the number of learners', unit:'units', fmt:'{v} learners', keys:'learners?|participants?|employees|headcount|cohorts?|trainees?', P:[2000,1600,1200], B:[600,900,1300], step:100, round:50, range:[100,8000]},
+ sla:{label:'completion guarantees', fmt:'fee credits capped at {v}% if completion targets are missed'},
+ pain:["Our engineers freeze in meetings with foreign shipowners. We lost a contract last year partly because of one call.",'their engineers struggle in meetings with foreign shipowners'],
+ deadline:["We sign three big ship orders next spring. The negotiating team must be ready by March.",'the negotiating team must be ready by March'],
+ driver:["Our CEO wants proof in numbers. If test scores don't move in six months, the budget goes to something else.",'the CEO wants measurable score gains within six months'],
+ problems:[['provider','a trainer shortage','two senior trainers left, and eight sessions were canceled at short notice','attendance in the pilot group dropped by a third'],
+   ['buyer','low attendance','managers kept pulling learners into meetings during class time','completion is at 41%, far below target'],
+   ['shared','a platform mismatch','the learning platform does not work on the shipyard\'s locked-down laptops: the vendor\'s software, but the IT rules were never shared','half the learners cannot log in']],
+ shocks:[['buyer','an order slump','two ship orders were canceled and training budgets are frozen',12],['provider','a trainer pay rise','native-speaker trainer rates have gone up 15%',7],['buyer','a reorganization','the HR department was merged, and the new head wants to cut external training',9]]},
+{id:'travel', name:'Travel / Hospitality', pco:'Azure Bay Resorts', bco:'Meridian Pharma', pd:'a resort group with properties in Jeju and Bali', bd:'a pharmaceutical company that runs large sales conferences',
+ pn:['Sophie Laurent','f','Kenji Arai','m'], bn:['Michael Grant','m','Yuna Kwon','f'], prod:'conference room blocks at Azure Bay resorts', deal:'a three-year corporate events agreement with Azure Bay Resorts',
+ price:{label:'the room rate per night', unit:'money', fmt:'${v} per room night', keys:'room rate|per (?:night|room night|room)\\b|nightly rate|\\brate\\b', P:[290,265,240], B:[190,215,250], step:5, round:5, range:[100,600]},
+ volume:{label:'the room nights committed', unit:'units', fmt:'{v} room nights a year', keys:'room nights?|\\brooms?\\b|\\bblock\\b|allotment|\\bnights\\b', P:[6000,5000,4000], B:[2500,3200,4200], step:250, round:250, range:[500,20000]},
+ sla:{label:'service-failure credits', fmt:'credits capped at {v}% of the event bill'},
+ pain:["At last year's conference half the rooms weren't ready at check-in. Our top sales people waited three hours in the lobby.",'rooms were not ready at check-in at their last conference'],
+ deadline:["Our kickoff is in early February. We have to confirm the venue to two thousand staff by the end of October.",'the venue must be confirmed by the end of October'],
+ driver:["What really matters is cancellation flexibility. Two years ago a typhoon forced us to cancel, and we lost the whole deposit.",'they need cancellation flexibility after losing a deposit to a typhoon'],
+ problems:[['provider','an overbooking','the resort overbooked and moved eighty guests to another hotel','senior executives were among those moved'],
+   ['buyer','a late rooming list','the final rooming list arrived nine days late','the resort released two hundred rooms to the public'],
+   ['shared','a catering error','the gala dinner served a menu with nuts: the resort cooked it, but the dietary list sent over was the old one','three guests needed medical attention']],
+ shocks:[['provider','a staffing-cost jump','island staff wages rose 12% after a new minimum-wage law',7],['buyer','a travel-budget freeze','a drug-pricing ruling cut revenue and froze all travel budgets',11],['provider','a typhoon season warning','forecasters expect a severe typhoon season, and insurers have raised event cover',8]]}
+);
+Object.assign(CAMP_VAR, {
+ trade:[
+  "Dongbang Metals|a Korean steel service center and exporter|Sungmin Choi,m,Hana Lee,f|Pohang;;Manila Build Depot|a Philippine building-materials importer|Maria Santos,f,Paolo Cruz,m|Manila;;cold-rolled steel sheet|an annual export contract for cold-rolled steel sheet;;1.05,0.8",
+  "Ibex Polymers|a Turkish exporter of PET resin|Emre Aydin,m,Zeynep Kaya,f|Istanbul;;Delta Pack|an Egyptian packaging manufacturer|Omar Hassan,m,Nour Adel,f|Cairo;;PET bottle-grade resin|an annual export contract for PET bottle-grade resin;;0.9,1.2",
+  "Kiwa Timber|a New Zealand exporter of sawn pine|Tom Walker,m,Aroha Ngata,f|Auckland;;Shandong Home Build|a Chinese timber importer and housing builder|Wei Zhang,m,Li Na,f|Qingdao;;kiln-dried radiata pine|an annual export contract for kiln-dried radiata pine;;0.8,1.4",
+  "Andes Copper Trading|a Chilean exporter of copper cathode|Diego Morales,m,Camila Rojas,f|Santiago;;Kansai Wire Works|a Japanese cable maker|Hiroshi Tanaka,m,Aiko Mori,f|Osaka;;grade A copper cathode|an annual export contract for grade A copper cathode;;1.3,0.6"],
+ edu:[
+  "Lingua Pro Asia|a Singapore-based language and communication academy|Rachel Tan,f,David Lim,m|Singapore;;Seorin Bio|a Korean biotech company preparing for global trials|Yejin Han,f,Taeho Kim,m|Incheon;;the Lingua Pro scientific English program|a two-year training contract for the Lingua Pro scientific English program;;1.1,0.5",
+  "Northstar Leadership|a leadership and negotiation training firm|Greg Holloway,m,Amanda Price,f|Chicago;;Taeyang Retail|a Korean department-store group|Jiwon Lee,f,Sangho Park,m|Seoul;;the Northstar negotiation academy|a two-year training contract for the Northstar negotiation academy;;1.3,0.6",
+  "EduNova|an online learning platform for corporate teams|Priya Sharma,f,Arjun Rao,m|Bangalore;;Kumo Motors|a Japanese car maker's Asian sales arm|Kenta Sato,m,Mika Ito,f|Tokyo;;the EduNova blended learning platform|a two-year license for the EduNova blended learning platform;;0.6,2",
+  "Clarion Coaching|a British executive-communication consultancy|James Whitfield,m,Emma Clarke,f|London;;Hanil Engineering|a Korean plant-engineering company|Minsu Jang,m,Soyeon Ahn,f|Seoul;;the Clarion executive presentation program|a training contract for the Clarion executive presentation program;;1.6,0.4"],
+ travel:[
+  "Coral Crown Hotels|a hotel group with properties in Da Nang and Phuket|Nina Pham,f,Arthur Lee,m|Da Nang;;Kestrel Insurance|an insurer that runs incentive trips for top agents|Sarah Mitchell,f,Robert Chan,m|Hong Kong;;incentive-trip packages at Coral Crown hotels|a three-year incentive-travel agreement with Coral Crown Hotels;;0.9,0.8",
+  "Alpine Summit Venues|a Swiss mountain-resort and conference group|Lukas Meier,m,Anna Fischer,f|Zurich;;Vireo Semiconductors|a chip designer holding an annual engineering summit|Daniel Wu,m,Grace Ho,f|Taipei;;summit venues at Alpine Summit resorts|a three-year conference agreement with Alpine Summit Venues;;1.4,0.5",
+  "Harbor Lights Cruises|a cruise line offering corporate charters|Olivia Grant,f,Marcus Bell,m|Miami;;Pinnacle Realty|a real-estate group rewarding top brokers|Jessica Moore,f,Ethan Brooks,m|Los Angeles;;corporate cruise charters|a three-year charter agreement with Harbor Lights Cruises;;1.6,0.6",
+  "Seoul Grand Convention|a convention center and hotel complex|Jiyeon Park,f,Hyunwoo Lim,m|Seoul;;Atlas Medical Devices|a medical-device maker hosting a regional congress|Thomas Becker,m,Laura Weiss,f|Munich;;congress space and room blocks at Seoul Grand|a three-year congress agreement with Seoul Grand Convention;;1,1.3"]
+});
+Object.assign(CAMP_PROB2, {
+ trade:[['provider','short-weight bundles','the shipment came in 3% under the invoiced weight','the buyer is withholding the balance payment'],['buyer','a canceled order','the buyer canceled a confirmed order after the coil was produced','800 tonnes are sitting at the mill']],
+ edu:[['provider','an off-target curriculum','the course used generic business cases with nothing about shipbuilding','learners rated it 2.1 out of 5'],['buyer','a last-minute schedule change','the client moved all sessions to evenings with two days\' notice','trainers had to be replaced']],
+ travel:[['provider','a facilities failure','the main ballroom\'s air conditioning failed on the first day','sessions had to move to smaller rooms'],['buyer','a no-show block','one in five booked rooms went unused without notice','the attrition clause means a large penalty']]
+});
+Object.assign(CAMP_SHOCK2, {
+ trade:[['buyer','a currency slide','the buyer\'s local currency has fallen 10% against the dollar',9],['provider','an export-quota change','new export quotas limit how much the mill can ship this year',7]],
+ edu:[['provider','an AI-tutor disruption','cheap AI tutoring apps are pushing prices down across the market',8],['buyer','a hiring freeze','the client froze hiring, so fewer new staff need training',10]],
+ travel:[['buyer','a merger','the client merged with a rival and is reviewing every events contract',10],['provider','a jet-fuel surcharge','airlines added fuel surcharges that raise the total trip cost',6]]
+});
+
+/* ---------- story types ---------- */
+const CAMP_ARCH = [
+ {id:'new', name:'New deal', d:'Two companies meeting for the first time.', trust:0},
+ {id:'renewal', name:'Renewal at risk', d:'The contract ends soon and the renewal is not a given.', trust:-8,
+  t1:'Renewal Review', open:(X,b)=> b ? `Our contract with you ends in three months. To be honest, the renewal isn't automatic this time.` : `Your contract with us ends in three months. We'd like to renew, but our terms have to change.`,
+  fact:(X,b)=> b ? ["Our board asked me to justify every renewal that costs more than last year. Show me the value and you'll keep the contract.",'renewal needs a clear value case for their board'] : ["Our costs rose a lot this year. We can't renew on the old terms unless you commit to more.",'they cannot renew on old terms without a bigger commitment'],
+  keys:'renew\\w*|what changed|why (?:now|not)|last year|contract end\\w*|expir\\w*',
+  term:(X,b)=> b ? "Before we talk renewal terms: last year wasn't perfect. What will be different this time?" : "Renewing at the old price isn't possible for us. What can you commit to in return?",
+  close:(X,b)=> b ? "One more thing: we need the price locked for the whole renewal term." : "We'd need a price review clause after the first year."},
+ {id:'expand', name:'Expansion deal', d:'A happy customer wants much more.', trust:8,
+  t1:'Expansion Talks', open:(X,b)=> b ? `The first phase with your team went well. We're thinking about rolling ${X.F.prod} out much more widely.` : `We've enjoyed working with you so far. We'd like to talk about a much bigger commitment.`,
+  fact:(X,b)=> b ? ["If this goes ahead, it becomes our standard across the whole group. That's why the volume terms matter so much.",'the expansion would make it their group-wide standard'] : ["A bigger commitment would make you one of our key accounts, with a dedicated team. That's why the length of the term matters so much.",'a bigger commitment makes them a key account with a dedicated team'],
+  keys:'expan\\w*|roll ?out|scale|more (?:sites|stores|units|volume)|group-?wide|standard',
+  term:(X,b)=> b ? "If we double the volume, what does that do to the price?" : "With a bigger commitment from you, we'd want a longer term in return.",
+  close:(X,b)=> b ? "Can the new sites start on exactly the same terms?" : "We'd want the bigger volume locked in for at least two years."},
+ {id:'rescue', name:'Rescue a troubled account', d:'The last project went badly. Trust has to be rebuilt.', trust:-15,
+  t1:'Clearing the Air', open:(X,b)=> b ? `I'll be frank. The last project with your company went badly, and my management asked why we're even meeting.` : `I'll be honest. Your last order was canceled at short notice, and it hurt us. I need to know that won't happen again.`,
+  fact:(X,b)=> b ? ["What hurt most wasn't the problem itself. It was that nobody from your side called us for three days.",'what hurt most was three days of silence from the supplier'] : ["The cancellation came from our finance team, not from me. They need to see a safer structure before they approve anything.",'their finance team forced the cancellation and needs a safer structure'],
+  keys:'last (?:time|project|order)|what (?:went|happened)|wrong|hurt|cancel\\w*|silence|why',
+  term:(X,b)=> b ? "We need protection this time. What guarantees can you put in the contract?" : "We need a deposit or a firm commitment before we start again.",
+  close:(X,b)=> "We'd want a named escalation contact written into the contract."},
+ {id:'compete', name:'Competitive bid', d:'They are comparing you with rivals, side by side.', trust:-3,
+  t1:'The Shortlist', open:(X,b)=> b ? `I'll be open with you: we're talking to two other suppliers, and I'll compare you side by side.` : `We're talking to two other customers about this capacity. I'll be honest about that.`,
+  fact:(X,b)=> b ? ["The cheapest quote leaves out support and implementation. I know that, but my boss only sees the headline number.",'the cheapest rival quote excludes support and implementation'] : ["The other customer offers more volume, but they pay slowly. Reliable payment matters to us.",'the rival customer offers volume but pays slowly'],
+  keys:'other (?:suppliers?|vendors?|customers?|quotes?|offers?)|competit\\w*|rival|compare\\w*|alternatives?|shortlist',
+  term:(X,b)=> b ? "Your competitor came in about 8% lower. Why should we pay more?" : "Another customer has offered a bigger commitment. Can you match it?",
+  close:(X,b)=> b ? "Match their payment terms and we can sign this week." : "Commit to the volume now and the capacity is yours."},
+ {id:'pilot', name:'Pilot to rollout', d:'Start small, prove it, then scale.', trust:2,
+  t1:'Pilot Proposal', open:(X,b)=> b ? `We'd like to start small, with a pilot, and scale up only if it works.` : `Before a full commitment, we'd like to run a pilot with you and see how it goes.`,
+  fact:(X,b)=> b ? ["If the pilot hits its targets in three months, the full rollout is already budgeted. If not, the project is dead.",'full rollout is budgeted if the pilot hits its targets'] : ["A pilot ties up our best people for three months. We need to know a full order follows if it works.",'a pilot ties up their best team, so they need a follow-on order'],
+  keys:'pilot|trial|test phase|proof of concept|\\bpoc\\b|start small|targets?|success criteria',
+  term:(X,b)=> b ? "Could we start with a three-month pilot at a lower volume?" : "If the pilot is a success, will you commit to the full volume straight away?",
+  close:(X,b)=> "We'd need an exit clause if the pilot targets are missed."},
+ {id:'exclusive', name:'Exclusive partnership', d:'One long-term partner, not just another supplier.', trust:3,
+  t1:'Partnership Talks', open:(X,b)=> b ? `We're looking for one long-term partner in this area, not another supplier.` : `We'd like a partner who can grow with us. Exclusivity is on the table if the terms are right.`,
+  fact:(X,b)=> ["We were burned by a partner who signed exclusivity and then stopped investing in us. We won't make that mistake again.",'a past exclusive partner stopped investing in them'],
+  keys:'exclusiv\\w*|partner\\w*|long-?term|only (?:supplier|partner)|sole',
+  term:(X,b)=> "If we go exclusive with you, what do we get in return?",
+  close:(X,b)=> "Exclusivity needs a performance clause, or it can be ended."},
+ {id:'cross', name:'Cross-border deal', d:'Different countries, currencies and rules.', trust:0,
+  t1:'Cross-Border Kickoff', open:(X,b)=> `This would be our first contract across borders, so delivery, duties and currency all matter as much as the price.`,
+  fact:(X,b)=> b ? ["Our bank only finances imports paid by letter of credit, and the currency risk has to sit on one side clearly.",'their bank needs an L/C and clear currency risk'] : ["Our bank asks for a letter of credit from new customers abroad, and the currency risk has to sit on one side clearly.",'their bank needs an L/C and clear currency risk'],
+  keys:'deliver\\w*|ship\\w*|currenc\\w*|exchange rate|duties|duty|customs|incoterms?|\\b(?:fob|cif|dap|ddp|fca|exw)\\b|letter of credit|\\bl/?c\\b|import|export',
+  term:(X,b)=> /saas|fin|ads|game|edu/.test(X.F.id) ? "Which currency would we invoice in, and who carries the exchange-rate risk?" : "Who carries shipping and import duties? We'd prefer DAP, delivered to our site.",
+  close:(X,b)=> "Can we invoice in our local currency instead of dollars?"},
+ {id:'rise', name:'Price increase talks', d:'Costs went up, and someone has to pay for it.', trust:-5,
+  t1:'The Price Conversation', open:(X,b)=> b ? `We heard your prices are going up this year. That's not a great way to start a new relationship.` : `Before we start, I have to be upfront: our prices are rising about 9% this year.`,
+  fact:(X,b)=> b ? ["If the increase lands this quarter, my department misses its budget. Timing matters more to me than the size.",'the timing of any increase matters more than its size'] : ["Our input costs went up far more than 9%. We're absorbing part of it ourselves.",'their own costs rose well above the increase'],
+  keys:'increase|price rise|going up|costs?|inflation|why (?:now|the rise)|timing',
+  term:(X,b)=> b ? "If prices go up, we need something back. What can you offer?" : "We can't hold last year's price. What volume could you commit to soften the increase?",
+  close:(X,b)=> "Can the increase start next quarter instead of now?"},
+ {id:'consol', name:'Supplier consolidation', d:'They are cutting partners. You must earn your place.', trust:-4,
+  t1:'The Cut', open:(X,b)=> b ? `We're cutting from five suppliers to two this year. This conversation decides whether you're one of them.` : `We're consolidating our customer list and focusing on fewer, bigger accounts.`,
+  fact:(X,b)=> b ? ["The two suppliers we keep will cover all our sites. Coverage and one point of contact matter more than the last percent on price.",'the suppliers they keep must cover all sites with one contact'] : ["The accounts we keep get our best team and priority capacity. Steady volume matters more to us than one big order.",'key accounts get priority capacity, and steady volume matters most'],
+  keys:'consolidat\\w*|cut\\w*|fewer|reduc\\w*|keep|coverage|all (?:sites|locations|stores)|single point',
+  term:(X,b)=> b ? "We need one supplier who can cover all our sites. Can you?" : "If we keep you as a key account, we'd need a minimum yearly spend.",
+  close:(X,b)=> "We need a single point of contact for all sites in the contract."}
+];
+CAMP_ARCH.push(
+ {id:'switch', name:'Switching suppliers', d:'They want to leave their current partner, but switching is risky.', trust:2,
+  t1:'Time for a Change', open:(X,b)=> b ? `We've been with the same supplier for six years, and it isn't working anymore. But switching is a big risk for us.` : `We're moving away from a customer we've served for years. We're looking for partners who fit us better.`,
+  fact:(X,b)=> b ? ["The last switch we tried took eight months and nearly stopped operations. My team is nervous about doing it again.",'a past switch took eight months and nearly stopped operations'] : ["Our current customer pays late and keeps changing the specs. We'd accept a lower margin for a customer who plans well.",'they would accept a lower margin for a customer who plans well'],
+  keys:'switch\\w*|current (?:supplier|partner|vendor|customer)|incumbent|migrat\\w*|transition|chang\\w*|why (?:leave|move)',
+  term:(X,b)=> b ? "Who carries the cost and the risk of the switch?" : "If we take you on, we need a clear forecast every quarter.",
+  close:(X,b)=> b ? "We need a transition plan with dates in the contract." : "We'd want a rolling forecast written into the agreement."},
+ {id:'rush', name:'Rush order', d:'They need it fast, and speed costs money.', trust:0,
+  t1:'Against the Clock', open:(X,b)=> b ? `We have a hard deadline in six weeks, and our usual supplier just let us down.` : `We can take on a rush order, but our team is already at full capacity this month.`,
+  fact:(X,b)=> b ? ["If we miss the date, we pay a penalty to our own customer. Speed is worth more to us than a small discount.",'missing the date means a penalty to their own customer'] : ["To meet your date, we'd have to move another customer's work and pay overtime.",'meeting the date means overtime and moving another customer'],
+  keys:'deadline|rush|urgent\\w*|fast\\w*|how (?:soon|quickly)|when|weeks?|overtime|capacity|date',
+  term:(X,b)=> b ? "Can you guarantee the date? What happens if you miss it?" : "A rush order needs a rush premium. Are you open to that?",
+  close:(X,b)=> b ? "We need a penalty clause if the delivery date slips." : "We'd need the rush premium confirmed in writing before we start."},
+ {id:'budgetcut', name:'Budget cut', d:'Their budget was cut mid-year. Can the deal survive?', trust:-4,
+  t1:'Smaller Budget, Same Goals', open:(X,b)=> b ? `I'll be straight with you: our budget for this was cut by 20% last month.` : `Our plans changed. We've had to cut costs across the business this year.`,
+  fact:(X,b)=> b ? ["The cut is for this year only. Next year's budget is already approved at the old level.",'the cut is for this year only, next year is approved'] : ["We're cutting our list of customers we give special terms to. Only the ones with steady volume keep them.",'only customers with steady volume keep special terms'],
+  keys:'budget|cut\\w*|reduc\\w*|cost\\w*|this year|next year|afford\\w*|scope',
+  term:(X,b)=> b ? "Could we reduce the scope this year and add the rest next year?" : "With our costs under pressure, we can't keep the discount without a firm volume.",
+  close:(X,b)=> b ? "Can we split the payment across this year and next?" : "We'd need a minimum volume in the contract to keep this price."},
+ {id:'newboss', name:'New decision maker', d:'A new executive is reviewing every contract.', trust:-6,
+  t1:'Under Review', open:(X,b)=> b ? `We have a new COO, and every contract over a certain size is now under review, including this one.` : `We have new leadership, and they're reviewing which customers we prioritize.`,
+  fact:(X,b)=> b ? ["She cares about one number: cost per result. If you can show that, she'll listen.",'the new executive only cares about cost per result'] : ["Our new CEO wants fewer, more profitable accounts. Accounts that are easy to serve are safe.",'new leadership wants fewer, more profitable accounts'],
+  keys:'new (?:coo|ceo|cfo|boss|leader\\w*|management|director)|review\\w*|decision maker|who decides|approv\\w*|priorit\\w*',
+  term:(X,b)=> b ? "I need numbers I can show my new boss. What results can you commit to?" : "To stay a priority account, we need a longer commitment from you.",
+  close:(X,b)=> b ? "We'd need a quarterly results report in the contract." : "Can we agree on a two-year minimum term?"},
+ {id:'codev', name:'Co-development deal', d:'A custom solution built together, with shared risk.', trust:1,
+  t1:'Building It Together', open:(X,b)=> b ? `Nothing on the market fits us exactly, so we'd like to build something custom with a partner.` : `We'd like to develop a custom version with you, but custom work carries risk for both of us.`,
+  fact:(X,b)=> b ? ["Our engineers want to keep the rights to anything built on our data. That's a red line.",'their engineers insist on keeping rights to work built on their data'] : ["We'd want to reuse the general parts of the design for other customers. That's how we keep the price down.",'they want to reuse general parts of the design for others'],
+  keys:'custom\\w*|develop\\w*|build|rights?|\\bip\\b|intellectual property|own\\w*|reuse|design|specs?',
+  term:(X,b)=> b ? "Who owns what we build together?" : "Who pays for the development work if the project stops halfway?",
+  close:(X,b)=> b ? "We need the IP terms clearly written into the contract." : "We'd want milestone payments, not one payment at the end."},
+ {id:'esg', name:'Sustainability demands', d:'New ESG rules change what they can buy.', trust:0,
+  t1:'The Green Requirement', open:(X,b)=> b ? `From next year, every supplier has to meet our new sustainability standards. That's not negotiable for us.` : `Our customers now ask us about carbon and sourcing. We have to ask the same of our partners.`,
+  fact:(X,b)=> b ? ["Our investors check supplier emissions now. One bad supplier can hurt our rating.",'investors now check supplier emissions'] : ["Meeting the new standards raised our own costs. We can do it, but not for free.",'meeting the standards raised their own costs'],
+  keys:'sustainab\\w*|esg|carbon|emission\\w*|green|environment\\w*|sourcing|certif\\w*|report\\w*|standards?',
+  term:(X,b)=> b ? "Can you report your emissions every year and meet our standards?" : "If you want greener materials, would you share part of the extra cost?",
+  close:(X,b)=> b ? "We need the right to audit your sustainability data." : "Any new standard after signing should come with a price review."},
+ {id:'dispute', name:'Settling a dispute', d:'An open claim has to be settled before new business.', trust:-10,
+  t1:'Settling the Claim', open:(X,b)=> b ? `Before we talk about anything new, there's still an open claim from the last delivery.` : `Before we go further, there's an unpaid invoice from last quarter that we need to settle.`,
+  fact:(X,b)=> b ? ["We don't want to go to lawyers. A fair credit on the next order would close this for us.",'a fair credit on the next order would close the claim'] : ["We don't want to lose you as a customer. A payment plan would work for us.",'a payment plan would settle it for them'],
+  keys:'claim|dispute\\w*|invoice|unpaid|owe\\w*|settle\\w*|credit|refund|last (?:delivery|order|quarter)|lawyers?',
+  term:(X,b)=> b ? "How will you make the last delivery right before we sign anything new?" : "When can you pay the open invoice?",
+  close:(X,b)=> b ? "The settlement and the new contract should be signed together." : "We'd need the open amount cleared before the first new delivery."}
+);
+
+const campArch = c => CAMP_ARCH.find(a=>a.id===(c&&c.arch)) || null;
+
+if(typeof campBuild==='function'){ const _campBuildA = campBuild; campBuild = function(c, n){
+  const sc = _campBuildA.apply(this, arguments);
+  try{
+    const A = campArch(c); if(!sc || !A || A.id==='new' || sc._arch) return sc;
+    const X = campCtx(c); if(!X) return sc;
+    const b = X.oth==='buyer', ci = (sc.campaign&&sc.campaign.contact)||0;
+    sc._arch = A.id;
+    if(n===0){
+      sc.title = sc.title.replace(/^First Meeting/, A.t1);
+      sc.desc = A.d.replace(/\.$/,'')+'. '+sc.desc;
+      sc.brief = A.d+' '+sc.brief;
+      if(sc.opening && sc.opening[0]) sc.opening = [[sc.opening[0][0], `Hi {name}, ${X.C.first} here from ${X.them}. Thanks for making the time. ${A.open(X,b)}`]];
+      if(sc.firstMail) sc.firstMail = [sc.firstMail[0], `${A.t1}: ${X.them} and ${X.me}`, [A.open(X,b)].concat(sc.firstMail[2].slice(1))];
+      const tr = sc.startEmo && sc.startEmo[ci] ? sc.startEmo[ci].trust : (sc.campaign && sc.campaign.trust0) || 50;
+      sc.startEmo = Object.assign({}, sc.startEmo, {[ci]:{trust:campClamp(tr + A.trust, 6, 95)}});
+      if(sc.campaign) sc.campaign.trust0 = sc.startEmo[ci].trust;
+    }
+    const f = A.fact(X,b);
+    sc.hidden = (sc.hidden||[]).concat([{id:'arch_'+A.id, unlock:'any', keys:A.keys, reveal:f[0], recap:f[1], hint:'What is behind this '+A.name.toLowerCase()+'?'}]);
+    if(n===1 && sc.agenda) sc.agenda.splice(Math.min(1, sc.agenda.length), 0, {p:ci, text:A.term(X,b)});
+    if(n===5 && sc.agenda) sc.agenda.splice(Math.min(1, sc.agenda.length), 0, {p:ci, text:A.close(X,b)});
+    sc.tag = (sc.tag||'') + ' · ' + A.name;
+  }catch(e){}
+  return sc;
+} }
+/* choose the story type: the learner's pick, or the least-played one */
+if(typeof campNew==='function'){ const _campNewA = campNew; campNew = function(){
+  const pick = campSel.arch;
+  const c = _campNewA.apply(this, arguments);
+  try{
+    let id = pick && pick!=='random' && CAMP_ARCH.some(a=>a.id===pick) ? pick : null;
+    if(!id){ const all = Object.values(campAll()).filter(x=>x.id!==c.id), cnt = {}; CAMP_ARCH.forEach(a=>cnt[a.id]=0); all.forEach(x=>{ if(x.arch && cnt[x.arch]!=null) cnt[x.arch]++ });
+      const last = all.sort((a,b)=>(b.created||0)-(a.created||0))[0], min = Math.min.apply(null, Object.values(cnt));
+      const pool = CAMP_ARCH.filter(a=>cnt[a.id]===min && (!last || a.id!==last.arch)); id = (pool.length?pool:CAMP_ARCH)[Math.floor(Math.random()*(pool.length||CAMP_ARCH.length))].id }
+    c.arch = id; campPut(c); campSel.arch = 'random';
+  }catch(e){}
+  return c;
+} }
+/* builder: story picker; hub: story chip */
+if(typeof renderCampBuilder==='function'){ const _rcbA = renderCampBuilder; renderCampBuilder = function(){
+  let html = _rcbA.apply(this, arguments);
+  try{ const cur = campSel.arch || 'random';
+    const block = `<div class="section-h" style="margin-top:26px"><h2>Your story</h2><span>${CAMP_ARCH.length} types</span></div>
+      <div class="cp-pick ar-pick"><button class="${cur==='random'?'on':''}" onclick="campSel.arch='random';renderCampaign()">Surprise me</button>${CAMP_ARCH.map(a=>`<button class="${cur===a.id?'on':''}" title="${esc(a.d)}" onclick="campSel.arch='${a.id}';renderCampaign()">${esc(a.name)}</button>`).join('')}</div>
+      <div class="hint">${esc(cur==='random' ? 'A story type is picked for you, favoring ones you have not played yet.' : CAMP_ARCH.find(a=>a.id===cur).d)}</div>`;
+    html = html.replace(/(<div class="row" style="margin-top:26px">)/, block+'$1');
+  }catch(e){}
+  return html;
+} }
+if(typeof renderCampaign==='function'){ const _rcA = renderCampaign; renderCampaign = function(){
+  const r = _rcA.apply(this, arguments);
+  try{ const c = campActive(), A = campArch(c); const chips = document.querySelector('#campBody .cp-chips');
+    if(A && chips && !chips.querySelector('.ar-chip')) chips.insertAdjacentHTML('afterbegin', `<span class="ar-chip">${esc(A.name)}</span>`) }catch(e){}
+  return r;
+} }
+
+/* ---------- engine: the counterpart notices when you answer the story's real concern ---------- */
+const CAMP_REMEDY = {
+  renewal:{re:/\b(?:roadmap|quarterly (?:business )?reviews?|success plan|lock(?:ed)? (?:in )?(?:the )?price|price lock|multi-?year|service credits?|account review)\b/i,
+    ok:["That's the kind of change I can take to the board. Let's write it into the renewal.","Good. That gives me a real reason to renew, not just habit."],
+    rep:/\b(?:multi-?year|longer (?:term|commitment|contract)|two-?year|three-?year|commit to (?:more|a higher|a bigger)|higher volume|more volume)\b/i,
+    okp:["A longer commitment makes new terms much easier for us. Let's write it into the renewal.","Good. That gives us a reason to keep the price where it is."]},
+  expand:{re:/\b(?:volume discount|tier(?:ed)? pric\w*|price break|same terms|longer (?:term|contract)|two-?year|three-?year|dedicated (?:team|manager))\b/i,
+    ok:["That works for a group-wide deal. Let's put numbers on each tier.","Good. That's the shape of deal I was hoping for."]},
+  rescue:{re:/\b(?:escalation|named contact|single contact|within (?:24|twenty-four|48) hours|service credits?|penalt\w*|guarantee\w*|weekly (?:call|report|update)s?|deposit|firm commitment|in writing)\b/i,
+    ok:["That's what I needed to hear. A named contact and a fast response are things I can take back to my management.","Thank you. Putting that in writing makes a real difference after last time."],
+    rep:/\b(?:deposit|firm commitment|firm order|pay (?:in advance|upfront)|advance payment|letter of credit|in writing|guarantee\w*)\b/i,
+    okp:["That helps. A firm commitment in writing is what our finance team needs to see.","Thank you. With that in the contract, I can get this approved again."]},
+  compete:{re:/\b(?:total cost|all-?in|includ\w* (?:support|implementation|training)|match (?:their|the)|side by side|no hidden)\b/i,
+    ok:["That helps. If the total cost is clear, I can show my boss why the headline number isn't the whole story.","Fair point. Compared like for like, the gap looks smaller."],
+    rep:/\b(?:commit (?:to|now)|pay (?:faster|on time|within|in advance|upfront)|prepay\w*|advance payment|bigger volume|firm order|guaranteed volume)\b/i,
+    okp:["That's a fair offer. Matched like for like, I'd rather work with you.","Good. If that's firm, the capacity is yours."]},
+  pilot:{re:/\b(?:success criteria|targets?|exit clause|pilot|three-?month|proof of concept|follow-on order|go\/no-go)\b/i,
+    ok:["Clear success criteria make this much easier to approve. Let's agree on them now.","Good. If we agree on the targets up front, the next step is simple."]},
+  exclusive:{re:/\b(?:performance (?:clause|review|targets?)|annual review|investment plan|dedicated (?:team|manager)|break clause|review (?:every|each) year)\b/i,
+    ok:["A performance clause is exactly what protects us. I can work with that.","That answers my main worry about exclusivity."]},
+  cross:{re:/\b(?:letter of credit|l\/c|dap|fob|cif|fca|ddp|incoterms?|invoice in|hedg\w*|fixed (?:exchange )?rate|currency)\b/i,
+    ok:["Good, that makes the risk clear on both sides. Our bank will be much happier.","That's clear. Let's put the delivery term and the currency in the contract."]},
+  rise:{re:/\b(?:next quarter|phase(?:d)?(?: in)?|two steps|in stages|cap(?:ped)?|split (?:the|it)|delay the increase|price protection)\b/i,
+    ok:["Phasing it in helps a lot. The timing was my real problem.","That I can work with. A smaller first step keeps my budget intact."],
+    okp:["I can live with phasing it in, as long as the full increase is in place by the end of the year.","That's reasonable. A two-step increase works if we agree the dates now."]},
+  consol:{re:/\b(?:single point of contact|one (?:point of )?contact|all (?:your |our )?(?:sites|locations|stores)|coverage|nationwide|minimum (?:yearly |annual )?spend|key account)\b/i,
+    ok:["That's what keeps you on the shortlist. Coverage and one contact matter most to us.","Good. That's a strong reason to keep you."]}
+};
+Object.assign(CAMP_REMEDY, {
+  switch:{re:/\b(?:transition plan|parallel run|migration (?:plan|support)|we (?:carry|cover|pay for) the (?:switch|migration|transition)|onboarding team|no (?:downtime|disruption))\b/i,
+    rep:/\b(?:forecast\w*|plan (?:ahead|our orders)|fixed (?:specs?|specification)|on-?time payment|pay (?:on time|within))\b/i,
+    ok:["A transition plan with dates is exactly what my team needs to hear.","Good. If you carry the switch, the risk feels much smaller."],
+    okp:["A clear forecast is all we ask. With that, we can make this work.","That's the kind of customer we want. Let's put it in the agreement."]},
+  rush:{re:/\b(?:guarantee (?:the )?(?:date|delivery)|penalty clause|daily updates?|dedicated (?:team|line)|ship (?:it )?(?:in|within) (?:\w+ )?(?:days|weeks)|on time or)\b/i,
+    rep:/\b(?:rush (?:fee|premium|charge)|pay (?:extra|more|a premium|the overtime)|cover the overtime|premium)\b/i,
+    ok:["That's what I needed. A guaranteed date is worth more to us than a discount.","Good. If you stand behind the date, we can move forward."],
+    okp:["Thank you. With the premium agreed, we can move the work and start this week.","That's fair. We'll put our best team on it."]},
+  budgetcut:{re:/\b(?:phase (?:it|two)|smaller scope|reduce(?:d)? (?:the )?scope|split (?:the )?(?:payment|project)|next year|start smaller|in two phases)\b/i,
+    rep:/\b(?:firm volume|minimum volume|commit to (?:a |the )?volume|steady (?:orders|volume)|longer (?:term|commitment))\b/i,
+    ok:["That could work. A smaller first phase fits this year's budget.","Good. Splitting it across two years keeps the project alive."],
+    okp:["A firm volume lets us keep the discount. That works.","Good. With that commitment, your terms stay as they are."]},
+  newboss:{re:/\b(?:cost per (?:result|unit|lead|hire)|roi|return on investment|results report|quarterly (?:report|review)|business case|kpis?|measurable)\b/i,
+    rep:/\b(?:two-?year|longer (?:term|commitment)|multi-?year|minimum term|commit to)\b/i,
+    ok:["That's exactly what she wants to see. Can you put it on one page for me?","Good. Numbers like that will get through the review."],
+    okp:["A longer commitment keeps you on our priority list. Thank you.","That helps a lot with our new leadership."]},
+  codev:{re:/\b(?:you (?:keep|own) (?:the )?(?:rights|ip)|ip (?:stays|belongs)|joint ownership|license back|milestones?|statement of work|shared (?:cost|risk))\b/i,
+    rep:/\b(?:milestones?|reuse|general (?:parts|components)|shared (?:cost|risk)|pay (?:as we go|per phase|for development))\b/i,
+    ok:["Clear IP terms solve our biggest worry. Let's write them down now.","Good. Milestones and clear ownership make this much easier to approve."],
+    okp:["That's fair. Milestone payments keep the risk balanced for both of us.","Good. If we can reuse the general parts, we can keep the price down."]},
+  esg:{re:/\b(?:emissions? report\w*|carbon (?:data|report\w*|footprint)|certif\w*|audit|iso ?14001|renewable|recycled|third-?party (?:check|verification))\b/i,
+    rep:/\b(?:share (?:the|part of the) (?:extra )?cost|pay (?:a little )?more for|green premium|price review|split the cost)\b/i,
+    ok:["That's what our investors want to see. Annual reporting works for us.","Good. With certification and a yearly report, you'd meet our standard."],
+    okp:["Sharing the extra cost makes this workable. Thank you.","That's fair. A price review for new standards protects us both."]},
+  dispute:{re:/\b(?:credit (?:note|on the next)|refund|make (?:it|this) right|cover the (?:cost|damage)|discount on the next|settle (?:it|the claim)|compensat\w*)\b/i,
+    rep:/\b(?:pay (?:it|the invoice|this week|by|within|in full)|payment plan|in (?:two|three) (?:parts|installments)|settle (?:it|the invoice)|clear the (?:invoice|amount))\b/i,
+    ok:["A credit on the next order would close this for us. Thank you.","That's fair. With that settled, we can talk about new business."],
+    okp:["Thank you. A clear payment date closes this for us.","That works. With the invoice settled, we can move on."]}
+});
+
+const CAMP_PUSH = /\b(?:why should we|that's a start|not enough|convince me|i'm not sure|i don't see|what's in it for)\b/i;
+const CAMP_SORRY = /\b(?:i'm sorry|i am sorry|we're sorry|we apologi[sz]e|i apologi[sz]e|i understand (?:how|why|that)|that must have been|i hear you|fair point|that's fair)\b/i;
+if(typeof engineReply==='function'){ const _engineReplyA = engineReply; engineReply = function(sc, st, text, o){
+  const r = _engineReplyA.apply(this, arguments);
+  try{
+    if(!st || !sc || !sc.campaign || (o&&o.sandbox) || !r || !r.turns || !r.turns.length) return r;
+    const c = campGet(sc.campaign.id), A = campArch(c); if(!A || A.id==='new') return r;
+    const t = String(text||''), M = st.archM = st.archM || {}, tu = r.turns[0];
+    const pick = a => a[(st.turn||0) % a.length];
+    const Rm = CAMP_REMEDY[A.id];
+    const b0 = c.side==='provider', RE = (!b0 && Rm && Rm.rep) || (Rm && Rm.re);
+    if(Rm && !M.ok && RE.test(t) && (!/\?\s*$/.test(t) || /^\s*(?:could|can|would|what if|how about|shall|why don.t) (?:we|you|i|it)\b/i.test(t))){
+      M.ok = st.turn||1;
+      const b = c.side==='provider', line = pick((!b && Rm.okp) || Rm.ok);
+      r.turns = [Object.assign({}, tu, {text: line})];
+      if(st.emo && typeof st.emo==='object'){ for(const k in st.emo){ if(st.emo[k] && typeof st.emo[k].trust==='number') st.emo[k].trust = Math.min(100, st.emo[k].trust+6) } }
+      if(typeof semLog==='function') semLog(st,'arch_remedy',{arch:A.id},t);
+    } else if(['rescue','rise','renewal','consol','compete','dispute','newboss','budgetcut','switch'].includes(A.id) && !M.sorry && CAMP_SORRY.test(t) && !/^(?:thank|i appreciate)/i.test(tu.text)){
+      M.sorry = st.turn||1;
+      r.turns[0] = Object.assign({}, tu, {text: pick(["I appreciate you saying that.","Thank you for acknowledging it."])+' '+tu.text});
+    }
+  }catch(e){}
+  return r;
+} }
+
+/* fix2: signed-document notes belong to their own deal; recap Report button finds fresh reports */
+function dnMatch(x, ref){ // ref: {caseId, scenarioId, campId, title}
+  if(!x) return false; const k=String(x.case||'');
+  if(ref.campId) return k.indexOf('cmp-'+ref.campId+'-')===0;
+  if(/^cmp-/.test(k)) return false;
+  return (ref.caseId && k===ref.caseId) || (ref.scenarioId && k===ref.scenarioId) || (!!ref.title && x.title===ref.title);
+}
+function dnRefLive(){ const s=(typeof sc!=='undefined'&&sc)||{}, k=s.campaign;
+  return {caseId:(S&&S.caseId)||s.id, scenarioId:(S&&S.scenarioId)||s.id, campId:k&&k.id, title:s.title} }
+engineAnalyze = (function(prev){ return function(){ const f=prev.apply(this, arguments); try{
+  if(f && f.docNotes){ const ref=dnRefLive(); const mine=f.docNotes.filter(x=>dnMatch(x,ref)); if(mine.length) f.docNotes=mine; else delete f.docNotes; f._dnRef=ref } }catch(e){} return f } })(engineAnalyze);
+endMeeting = (function(prev){ return async function(){ const ref=dnRefLive(); const keep=LS.get('pactli_docnotes',[]); const r=await prev.apply(this, arguments);
+  try{ // only the notes this meeting used are cleared; other deals keep theirs
+    const used=(cardRec&&cardRec.fb&&cardRec.fb.docNotes)||[]; if(used.length) LS.set('pactli_docnotes', keep.filter(x=>!dnMatch(x,ref))); else LS.set('pactli_docnotes', keep) }catch(e){} return r } })(endMeeting);
+renderReport = (function(prev){ return function(r){ try{ if(r && r.fb && r.fb.docNotes && r.fb.docNotes.length){
+  const ref={campId:r.camp&&r.camp.id, scenarioId:r.scenarioId, caseId:r.caseId, title:r.scenario||r.title};
+  if(r.camp && r.camp.arc){ /* arc report: any note from this campaign */ }
+  const mine=r.fb.docNotes.filter(x=>dnMatch(x,ref)); if(mine.length!==r.fb.docNotes.length){ r=Object.assign({}, r, {fb:Object.assign({}, r.fb, {docNotes:mine})}); arguments[0]=r } } }catch(e){}
+  return prev.apply(this, arguments) } })(renderReport);
+/* recap sheet Report: a stale History cache must not hide a just-saved report */
+rcReport = async function(caseId){
+  const r=rcLog(caseId), sc0=allSc().find(s=>s.id===caseId); if(!r){ toast('No record yet.'); return }
+  const m=/^cmp-(.+)-(\d+)$/.exec(caseId), k=(sc0&&sc0.campaign)||(m?{id:m[1], ep:+m[2]-1}:null), at=r.at||Date.now();
+  const pick=rows=>(rows||[]).filter(x=> k ? (x.camp && x.camp.id===k.id && x.camp.ep===k.ep && !x.camp.arc) : (!x.camp && x.scenario===(r.title||sc0&&sc0.title)));
+  let cand=pick((swrPeek('reports.list',{})||{}).reports);
+  if(!cand.length){ busy(true,'Opening report'); try{ try{ swrDrop('reports.list') }catch(e){} cand=pick((await gas('reports.list',{})).reports) }catch(e){ busy(false); toast(e.message); return } busy(false) }
+  if(!cand.length && typeof cardRec!=='undefined' && cardRec && cardRec.camp && k && cardRec.camp.id===k.id && cardRec.camp.ep===k.ep){ rcClose(); renderReport(cardRec); go('report'); return }
+  if(!cand.length){ toast('The report for this meeting is still saving. Try again in a moment.'); return }
+  const best=cand.sort((a,b)=>Math.abs(+new Date(a.date)-at)-Math.abs(+new Date(b.date)-at))[0];
+  rcClose(); showHist(best.rowId);
+};
+
 
 /* =========================================================
    LANDING PAGE, shown before login. PC and mobile follow the app's own view switch (html.mob).
