@@ -1839,6 +1839,18 @@ html.mob #landing .lp-kvp{right:-190px;top:-30px;width:560px;height:700px;backgr
 abbr.gl{text-decoration:underline dotted rgba(47,74,60,.55);text-underline-offset:3px;cursor:help}
 abbr.gl:focus{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
 
+/* campaign: optional custom names */
+.cn-box{margin:0 0 16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fbfcf9}
+.cn-box summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none}
+.cn-box summary::-webkit-details-marker{display:none}
+.cn-box summary span{font-size:11.5px;font-weight:700;color:var(--muted);background:#eef3ee;border-radius:999px;padding:3px 9px}
+.cn-box .hint{margin:8px 0 10px}
+.cn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cn-grid label{font-size:12.5px}
+.cn-grid input,.cn-grid select{width:100%}
+html.mob .cn-grid{grid-template-columns:1fr}
+@media (max-width:760px){.cn-grid{grid-template-columns:1fr}}
+
 .type-q{display:none;margin-top:6px;font-size:12.5px;color:#8a5f16;background:#fbf3df;border-radius:8px;padding:6px 10px}
 .sg-src{display:block;font-size:11.5px;font-weight:600;margin-top:3px}.sg-src.ok{color:#3d6b4f}.sg-src.new{color:#8a5f16}.sg-src.open{color:#9a4b3a}
 /* campaign · drop the deal */
@@ -11525,6 +11537,106 @@ if(typeof renderReport==='function'){ const _renderReportT = renderReport; rende
   try{ const h = r && r.fb && r.fb.dealHealth; const k = document.querySelector('#repBody .kpis');
     if(h && k && !k.querySelector('.kpi-health')) k.insertAdjacentHTML('beforeend', `<div class="kpi kpi-health"><small>Deal health</small><b>${h.score}</b><span>${esc(h.label)}${h.why?` · ${esc(h.why)}`:''}</span></div>`) }catch(e){}
   return out } }
+
+
+/* =========================================================
+   CAMPAIGN: optional custom names
+   Random company and counterpart names stay the default. If the learner fills
+   in any of the optional fields, that name replaces the random one everywhere
+   in the campaign (briefs, personas, emails, reports). Stored on the campaign
+   as c.custom = {me, them, contact, gender}; older campaigns have none.
+   ========================================================= */
+const CN_MAX = 40;
+function cnClean(v){ return String(v||'').replace(/[^\p{L}\p{N} &.,'’()\-]/gu,'').replace(/\s+/g,' ').trim().slice(0, CN_MAX) }
+function cnCustom(c){
+  const k = c && c.custom; if(!k) return null;
+  const o = {me:cnClean(k.me), them:cnClean(k.them), contact:cnClean(k.contact), gender:(k.gender==='f'||k.gender==='m')?k.gender:''};
+  if(o.contact && !/\p{L}{2}/u.test(o.contact)) o.contact = '';
+  return (o.me||o.them||o.contact||o.gender) ? o : null;
+}
+const cnEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function cnSwap(val, pairs){
+  if(typeof val==='string'){ let s = val; pairs.forEach(([a,b,re])=>{ s = s.replace(re, b) }); return s }
+  if(Array.isArray(val)) return val.map(v=>cnSwap(v, pairs));
+  if(val && typeof val==='object' && !(val instanceof RegExp)){ const o = {}; for(const k in val) o[k] = (k==='keys'||k==='id'||k==='rx') ? val[k] : cnSwap(val[k], pairs); return o }
+  return val;
+}
+function cnPairs(X0, K){
+  const p = [];
+  const add = (a,b) => { if(a && b && a!==b) p.push([a, b, new RegExp('\\b'+cnEsc(a)+'\\b','g')]) };
+  if(K.them) add(X0.them, K.them);
+  if(K.me) add(X0.me, K.me);
+  if(K.contact){ add(X0.C.name, K.contact); add(X0.C.first, K.contact.split(' ')[0]) }
+  return p.sort((x,y)=>y[0].length-x[0].length);
+}
+if(typeof campCtx==='function'){ const _campCtxN = campCtx; campCtx = function(c){
+  const X = _campCtxN.apply(this, arguments); if(!X) return X;
+  let K = cnCustom(c);
+  if(!K && c && c.seed===1 && typeof campSel!=='undefined' && campSel.custom) K = cnCustom({custom:campSel.custom});   /* builder preview */
+  if(!K) return X;
+  try{
+    const pairs = cnPairs(X, K);
+    const Y = Object.assign({}, X);
+    if(pairs.length){ Y.F = cnSwap(X.F, pairs); Y.themDesc = cnSwap(X.themDesc, pairs); Y.meDesc = cnSwap(X.meDesc, pairs); Y.myTitle = cnSwap(X.myTitle, pairs) }
+    if(K.them) Y.them = K.them;
+    if(K.me){ Y.me = K.me; Y.myTitle = X.myTitle.replace(new RegExp(cnEsc(X.me)+'$'), K.me) }
+    Y.C = Object.assign({}, X.C, K.contact ? {name:K.contact, first:K.contact.split(' ')[0]} : {}, K.gender ? {gender:K.gender} : {});
+    Y.C.role = cnSwap(X.C.role, pairs); Y.Sn = Object.assign({}, X.Sn, {role:cnSwap(X.Sn.role, pairs)});
+    Y._names = pairs;
+    return Y;
+  }catch(e){ return X }
+} }
+/* scenario texts built from data can still carry the random names: swap them too */
+const CN_DONE = new WeakSet();
+if(typeof campBuild==='function'){ const _campBuildN = campBuild; campBuild = function(c, n){
+  const sc = _campBuildN.apply(this, arguments);
+  try{ const K = cnCustom(c); if(!sc || !K || CN_DONE.has(sc)) return sc;
+    const X0 = _campCtxRaw(c); const pairs = X0 ? cnPairs(X0, K) : [];
+    if(pairs.length){ ['title','desc','brief','context','mailNote','icebreak','intro','opening','firstLine'].forEach(k=>{ if(sc[k]!=null) sc[k] = cnSwap(sc[k], pairs) });
+      if(sc.personas) sc.personas = sc.personas.map(p=>cnSwap(p, pairs));
+      ['goals','hidden','topics','agenda','issues','kb'].forEach(k=>{ if(sc[k]) sc[k] = cnSwap(sc[k], pairs) }) }
+    if(K.gender && sc.personas && sc.campaign){ const ci = sc.campaign.contact||0; if(sc.personas[ci]) sc.personas[ci].gender = K.gender }
+    CN_DONE.add(sc);
+  }catch(e){}
+  return sc;
+} }
+/* the original names, before any custom swap */
+function _campCtxRaw(c){ const k = c.custom; try{ c.custom = null; return campCtx(Object.assign({}, c, {custom:null, seed:c.seed===1?2:c.seed})) }finally{ c.custom = k } }
+
+/* keep the choice on the new campaign */
+if(typeof campNew==='function'){ const _campNewN = campNew; campNew = function(){
+  const c = _campNewN.apply(this, arguments);
+  try{ const K = cnCustom({custom:campSel.custom}); if(K){ c.custom = K; campPut(c) } campSel.custom = null }catch(e){}
+  return c;
+} }
+
+/* builder: an optional, collapsed section above the Start button */
+if(typeof renderCampBuilder==='function'){ const _rcbN = renderCampBuilder; renderCampBuilder = function(){
+  let html = _rcbN.apply(this, arguments);
+  try{
+    const roles = campRoles(), fields = campFields(), R = roles.find(r=>r.id===campSel.role)||roles[0], F = fields.find(f=>f.id===campSel.field)||fields[0];
+    const raw = _campCtxRaw({role:R.id, field:F.id, side:campSel.side, seed:2, difficulty:campSel.difficulty, var:campSel.roll&&campSel.roll.var});
+    const K = campSel.custom || {}, open = !!(K.me||K.them||K.contact||K.gender);
+    const block = `<details class="cn-box"${open?' open':''}><summary>Name the companies and your counterpart <span>Optional</span></summary>
+      <p class="hint">Leave a field empty to keep the random name.</p>
+      <div class="cn-grid">
+        <div><label for="cnMe">Your company</label><input id="cnMe" maxlength="${CN_MAX}" placeholder="${esc(raw?raw.me:'')}" value="${esc(K.me||'')}" oninput="cnSet('me',this.value)"></div>
+        <div><label for="cnThem">Their company</label><input id="cnThem" maxlength="${CN_MAX}" placeholder="${esc(raw?raw.them:'')}" value="${esc(K.them||'')}" oninput="cnSet('them',this.value)"></div>
+        <div><label for="cnContact">Counterpart name</label><input id="cnContact" maxlength="${CN_MAX}" placeholder="${esc(raw?raw.C.name:'')}" value="${esc(K.contact||'')}" oninput="cnSet('contact',this.value)"></div>
+        <div><label for="cnGender">Counterpart voice</label><select id="cnGender" onchange="cnSet('gender',this.value)"><option value="">${raw?(raw.C.gender==='f'?'Female (default)':'Male (default)'):'Default'}</option><option value="f" ${K.gender==='f'?'selected':''}>Female</option><option value="m" ${K.gender==='m'?'selected':''}>Male</option></select></div>
+      </div>
+      ${open?`<button class="lnk" onclick="cnReset()">Use random names again</button>`:''}</details>`;
+    html = html.replace(/(<button class="btn gold" style="width:100%" onclick="campStart\(\)">)/, block+'$1');
+  }catch(e){}
+  return html;
+} }
+let cnT = null;
+function cnSet(k, v){
+  campSel.custom = Object.assign({}, campSel.custom||{}, {[k]: k==='gender' ? v : String(v).slice(0, CN_MAX)});
+  clearTimeout(cnT); cnT = setTimeout(()=>{ const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+    renderCampaign(); const b = id && document.getElementById(id); if(b){ b.focus(); try{ if(pos!=null) b.setSelectionRange(pos,pos) }catch(e){} } }, 500);
+}
+function cnReset(){ campSel.custom = null; renderCampaign() }
 
 
 /* =========================================================
