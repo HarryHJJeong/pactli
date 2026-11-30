@@ -1851,6 +1851,25 @@ abbr.gl:focus{outline:2px solid var(--green);outline-offset:2px;border-radius:3p
 html.mob .cn-grid{grid-template-columns:1fr}
 @media (max-width:760px){.cn-grid{grid-template-columns:1fr}}
 
+/* report score ring: keep the label inside the circle, even with larger system text */
+.ring b small{font-size:9.5px;letter-spacing:.14em;max-width:92px;text-align:center;line-height:1.35;white-space:normal;margin-top:8px}
+
+/* Email grouped by project */
+.ib-g{border:1px solid var(--line);border-radius:16px;background:var(--bg2,rgba(0,0,0,.015));margin-bottom:14px;overflow:hidden}
+details.ib-g>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;letter-spacing:normal;font-size:15px;font-weight:400;color:var(--ink)}
+.ib-g>summary::-webkit-details-marker{display:none}
+.ib-g>summary>div{flex:1;min-width:0}
+details.ib-g>summary b{display:block;font-size:18px;line-height:1.25;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+details.ib-g>summary small{display:block;color:var(--muted);font-size:13px;margin-top:4px;font-weight:500;line-height:1.4}
+.ib-g>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s;flex:none}
+.ib-g[open]>summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}
+.ib-g .ib-n{font-weight:500;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;white-space:nowrap}
+.ib-st{color:var(--muted)} .ib-st.on{color:var(--green);font-weight:700}
+.ib-list{padding:0 10px 4px}
+.ib-list .hist{box-shadow:none}
+.ib-ep{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--green);margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){.ib-g>summary::after{transition:none}}
+
 .type-q{display:none;margin-top:6px;font-size:12.5px;color:#8a5f16;background:#fbf3df;border-radius:8px;padding:6px 10px}
 .sg-src{display:block;font-size:11.5px;font-weight:600;margin-top:3px}.sg-src.ok{color:#3d6b4f}.sg-src.new{color:#8a5f16}.sg-src.open{color:#9a4b3a}
 /* campaign · drop the deal */
@@ -4581,7 +4600,7 @@ const NEG_NOACC = /\b(not|n'?t|never|no way|cannot|can ?not|unable to|refuse to|
 const NEG_ULT = /\b(if you (don'?t|do not|won'?t|will not|can'?t|cannot|refuse)|unless you|or (else|i walk|we walk|i'?ll (walk|leave)|we'?ll (walk|leave))|otherwise (i|we)|take it or leave it|final offer|last offer|my (final|last|best and final) (offer|number|price))\b/;
 const NEG_WALK = /\b(i|we)('?ll| will|'?m going to| am going to|'?re going to| are going to| have to| must| need to| might| may| would| should)?\s*(just |simply |then |rather )?(leave|pull out of|withdraw from|end|stop|call off|cancel|drop|quit|walk away from|walk out of|walk out on)\s+(the|this|our|your)\s+(deal|negotiations?|talks|discussions?|offer)\b|\b(i|we)('?ll| will|'?m going to| am going to|'?re going to| have to| might| may)?\s*(just |then )?walk( away| out)?\b(?!\s+(you|through|me|us|them|in|over|to|into|around))|\bwalk(ing)? away\b|\b(we'?re|i'?m) (done|out|walking)\b(?!\s+(with|of|for|on|after|by))|\bcall it off\b|\bforget (the deal|about the deal)\b|\b(look|go|going|looking|shop|shopping) (elsewhere|somewhere else|around)\b|\bgo (with|to) (another|someone else|the other|a competitor|your competitor|a different)\b|\bno deal\b|\bthe deal is off\b|\bdeal'?s off\b/;
 const NEG_RAISE = /\b(let'?s|let us|can we|could we|shall we|should we|i'?d like to|i would like to|i want to|we need to|i need to|we should|maybe we)\s+(first\s+)?(talk|start|begin|discuss|go|look|move|focus|cover|deal|get)\s*(about|with|on|at|to|over|into|through)?\b|\b(first|start with|begin with|starting with|to start|first of all)\b/;
-const NEG_ASKNUM = /\b(you name it|name (your|a|the) (price|number|figure)|(what'?s|what is|what'?d be|tell me|give me) your (best|final|bottom|real|actual|own|lowest|highest|top) (number|price|offer|figure|rate)?|what (number|figure|price) (do you have|would you (take|accept|go)|can you do)|your (turn|move)|make (me )?(a |an )?(counter.?offer|offer)|counter.?offer|come back (to me )?with (a|your) (number|figure|offer)|what can you (do|offer)( on (that|this|it|the \w+))?)\b/;
+const NEG_ASKNUM = /\b(you name it|name (your|a|the) (price|number|figure)|(what'?s|what is|what'?d be|tell me|give me) your (best|final|bottom|real|actual|own|lowest|highest|top) (number|price|offer|figure|rate)?|what (number|figure|price) (do you have|would you (take|accept|go)|can you do)|your (turn|move)|make (me )?(a |an )?(counter.?offer|offer)|counter.?offer|come back (to me )?with (a|your) (number|figure|offer)|what can you (do|offer)( on (that|this|it|the \w+))?|(tell|give|show|send) (me|us) (the|a|your) (number|figure|price|rate|percentage|discount)|what'?s the (number|figure|percentage|discount|rate)|(which|what) (number|figure|percentage|discount|rate) (are you|were you|do you|did you|would you|you'?re) (thinking|looking|asking|want|need|mean|have)|how much (are you|do you|would you) (asking|need|want|looking)|how (big|large|much) (a |of a )?(discount|cut|reduction)|what kind of (discount|number|figure|reduction))\b/;
 const NEG_FIGURE = /\b(i'?m looking at|we'?re looking at|i'?m thinking|we'?re thinking|i'?d say|i would say|we'?d say|my number|our number|we'?re at|i'?m at|should be|would be|has to be|needs to be|it'?s|that'?s|make it|go (to|for)|settle (at|on|for)|land (at|on)|meet (at|you at)|best (i|we) (can )?do|we need|i need|we want)\b/;
 const NEG_UNDO = /^\s*(no|nope|nah|wait|hold on|hang on|sorry,? no|what\??)\b|\b(i|we) (didn'?t|did not|never|haven'?t|have not) (say|agree|accept|mean)|\bthat'?s not what (i|we) (said|meant)|\byou (misheard|misunderstood|got (it|me|that) wrong|heard (it|me|that) wrong)|\b(i|we) (said|meant) (if|that if|not|we (can'?t|cannot|won'?t)|i (can'?t|cannot|won'?t))\b|\bnot agreed\b/;
 function nluNeg(a, text){
@@ -4789,8 +4808,8 @@ function engineTurn(sc, st, text, channel){
       return;
     }
     // accept their last counter
-    const strongAccept = /\b(accept|agree|deal|works for (us|me)|fine with|go with|that'?s fine|sounds good|we can live with)\b/.test(sl) || (a.accept && a.n<=4);
-    if(strongAccept && !a.reject && !a.negAcc && !whole.negAcc && !whole.walk && !whole.ultimatum && st.expect && st.expect.type==='offer' && !handledIssues.has(st.expect.issue)){
+    const strongAccept = (/\b(accept|agree|works for (us|me)|fine with|go with|that'?s fine|sounds good|we can live with)\b/.test(sl) || /(?:it'?s|that'?s|we have|we'?ve got|you have|you'?ve got) (?:a |the )?deal\b|^\s*(?:(?:ok(?:ay)?|alright|fine|great)[,.!\s]+)?deal\b/.test(sl)) || (a.accept && a.n<=4);
+    if(strongAccept && !(/\?\s*$/.test(sl) && !/^\s*(?:ok(?:ay)?|alright|fine|so),? (?:we have a )?deal\?/.test(sl)) && !(sents.length>1 && /^\s*(?:ok(?:ay)?|alright|all right|right|sure|fine|got it|i see|understood|good|great)[.!,]?\s*$/.test(sl) && /\?/.test(text)) && !a.reject && !a.negAcc && !whole.negAcc && !whole.walk && !whole.ultimatum && st.expect && st.expect.type==='offer' && !handledIssues.has(st.expect.issue)){
       const is=(sc.issues||[]).find(i=>i.id===st.expect.issue); tr(st,'ACC:'+is.id); handledIssues.add(is.id);
       st.agreed[is.id]=st.expect.value; corrMeta(st)[is.id]={lt:st.learnerTurns.length, prev:st.issues[is.id].pos, by:'theirs', ch:st._ch||'voice'}; st.lastAgreed=is.id; ev(st,'acceptTheirs',`Accepted their ${is.label}: ${fmtVal(is,st.expect.value)}.`, (is.limit!=null && better(is, st.expect.value, is.limit))?-1:0);
       if(is.limit!=null && better(is, st.expect.value, is.limit)) ev(st,'limit',`Accepted ${fmtVal(is,st.expect.value)} on ${is.label}, outside your mandate.`,-1);
@@ -10605,7 +10624,7 @@ const SEM_RX = {
   evidence:/\b(?:could|can|would) you (?:send|share|provide|show)\b|\b(?:send|share|provide) (?:me|us) (?:the|some|any|your)?\s*(?:data|numbers|evidence|references?|case stud(?:y|ies)|documents?|details|breakdown|proof)\b|\bdo you have (?:any )?(?:data|evidence|references|proof)\b/i,
   escalate:/\bescalat\w*\b|\b(?:take|bring|raise) (?:this|it) (?:to|with) (?:my|our|your) (?:manager|director|boss|leadership|board|ceo)\b/i,
   commit:/\bwe (?:commit|guarantee|promise)\b|\bwe(?:'re| are) committed to\b|\bwe will (?:definitely |absolutely )?(?:deliver|have you live|meet the|go live)\b/i,
-  accept:/\b(?:we|i) (?:can |could |do |would |will )?(?:accept|agree)(?: to| with| on)?\b|\b(?:that|this|it)(?:'s| is)? (?:works|work for us|sounds good|is fine|is acceptable|fine with us)\b|\bthat works\b|\bwe(?:'re| are) (?:happy|fine|okay|ok|comfortable|good) with\b|\b(?:that'?s )?agreed\b|\bdeal\b|\bwe(?:'ll| will) go with\b|\blet'?s go with\b|\bwe can live with\b/i,
+  accept:/\b(?:we|i) (?:can |could |do |would |will )?(?:accept|agree)(?: to| with| on)?\b|\b(?:that|this|it)(?:'s| is)? (?:works|work for us|sounds good|is fine|is acceptable|fine with us)\b|\bthat works\b|\bwe(?:'re| are) (?:happy|fine|okay|ok|comfortable|good) with\b|\b(?:that'?s )?agreed\b|(?:it'?s|that'?s|we have|we'?ve got|you have|you'?ve got) (?:a |the )?deal\b|(?:^)\s*(?:(?:ok(?:ay)?|alright|fine|great)[,.!\s]+)?deal\b|\bwe(?:'ll| will) go with\b|\blet'?s go with\b|\bwe can live with\b/i,
   reject:/\b(?:we|i) (?:cannot|can not|will not|are not able to|are unable to|do not|could not) (?:accept|agree|offer|do|go|give|provide|meet|commit|include|reduce|lower|deliver|support|work with|move)\b|\bnot (?:possible|feasible|acceptable|something we can)\b|\bwe (?:have to |must )?decline\b|\btoo (?:high|low|long|short|far|much|expensive)\b/i,
   softReject:/\b(?:we|i) would rather not\b|\bthat(?:'s| is) (?:a (?:bit of a )?stretch|difficult|hard) for us\b|\bi do not think we can\b|\bnot (?:really )?in a position to\b|\bthat does not (?:really )?work for us\b/i,
   propose:/\b(?:we|i) (?:can|could|would|will|are able to|are prepared to|are happy to|are willing to|would be happy to|would like to) (?:also )?(?:offer|provide|include|give|add|extend|reduce|lower|propose|deliver|set up|assign|run|start|commit|move|bill|invoice|split|guarantee|go|cap|limit|do|waive|need|want)\b|\b(?:we|i) (?:propose|suggest|recommend)\b|\bhow about\b|\bwhat if we\b|\bour (?:proposal|offer) (?:is|would be)\b|\bwould you (?:consider|be open to|accept)\b|\bwe would need\b|\b(?:we|i) would also like to (?:offer|propose|suggest|add|include)\b|\b(?:we|i) (?:also )?(?:want|wish) to (?:offer|propose)\b/i,
@@ -11185,7 +11204,7 @@ const VOC_SWAP = [
   [/^(?:I'm sorry, )?(.{2,40}?) doesn't work for us\.$/i, (m)=>`${cap1(m[1])} doesn't fly with us, I'm afraid.`],
   [/^That's a long way from where we are, I'm afraid\.$/i, ()=>`Honestly, that doesn't fly with us.`],
   [/\bwe can(?:'t|not) move (?:on|from) (that|this|it)\b/i, (m,s)=>s.replace(m[0], `we can't budge on ${m[1]}`)],
-  [/^(?:My pleasure|Not at all)[.,] (?:Good to see you|glad we could make it work)\.$/i, ()=>`My pleasure. It's nice to finally put a face to the name.`]
+  [/^(?:My pleasure|Not at all)[.,] (?:Good to see you|glad we could make it work)\.$/i, ()=>((typeof sc!=='undefined' && sc && sc.campaign && sc.campaign.ep>0) ? `My pleasure. Always good to catch up.` : `My pleasure. It's nice to finally put a face to the name.`)]
 ];
 if(typeof engineReply==='function'){ const _engineReplyV = engineReply; engineReply = function(sc, st, text, o){
   const r = _engineReplyV.apply(this, arguments);
@@ -11989,6 +12008,207 @@ rcReport = async function(caseId){
   const best=cand.sort((a,b)=>Math.abs(+new Date(a.date)-at)-Math.abs(+new Date(b.date)-at))[0];
   rcClose(); showHist(best.rowId);
 };
+/* trade cards: turn keyword patterns into readable labels, never show raw patterns */
+const TRK_STEM = {expedit:'expedited delivery', compensat:'compensation', instal:'installments', discount:'a discount', renew:'a renewal', exclusiv:'exclusivity', prepay:'prepayment', certif:'certification'};
+function trkSplit(s){ const out=[]; let d=0, cur=''; for(const ch of s){ if(ch==='(') d++; if(ch===')') d--; if(ch==='|' && d===0){ out.push(cur); cur='' } else cur+=ch } out.push(cur); return out }
+function trkLabel(alt){
+  let a=String(alt).replace(/\(\?:/g,'(').replace(/\\b/g,'').replace(/\\s[+*]?/g,' ').replace(/\\\./g,'.');
+  const st=/^([a-z]+)\\w\*$/i.exec(a); if(st) return TRK_STEM[st[1].toLowerCase()]||'';
+  if(/\\w/.test(a)) return '';
+  for(let k=0;k<4 && /\(([^()]*)\)/.test(a);k++) a=a.replace(/\(([^()]*)\)\??/g,(m,g)=>g.split('|')[0]);
+  a=a.replace(/\.\?/g,'-').replace(/([a-z0-9])\.([a-z0-9])/gi,'$1-$2').replace(/\[[^\]]*\]/g,'').replace(/[?*+^$\\]/g,'').replace(/\s+/g,' ').trim();
+  if(!a || /[|()]/.test(a) || a.length<3) return '';
+  return a.replace(/^(\d+)$/,'$1');
+}
+function trkLabels(src){ return trkSplit(String(src||'')).map(trkLabel).filter(Boolean) }
+brTrades = function(sc){
+  if((sc.tradeCards||[]).length) return sc.tradeCards.map(c=>Array.isArray(c)?{give:c[0], get:c[1], key:c[2]}:c).map(c=>/^re:|[|\\]/.test(String(c.get))?Object.assign({}, c, {get:cap1(trkLabels(String(c.get).replace(/^re:/,''))[0]||'Something in return')}):c);
+  const out=[]; (sc.issues||[]).forEach(is=>{ if(!is.trades) return;
+    const seen=new Set(); trkLabels(is.trades).forEach(k=>{ const n=k.replace(/^(two|2|three|3)[ -]?year$/,'multi-year').toLowerCase(); if(seen.has(n)||out.length>=4) return; seen.add(n); out.push({give:'Movement on '+is.label.replace(/^the /,''), get:cap1(n), key:is.trades}) }) });
+  return out.slice(0,4);
+};
+/* Email: threads grouped by project (one group per campaign, one for single scenarios) */
+function ibRow(c, label, co){
+  const last=c.emails[c.emails.length-1]||{}; const sc0=allSc().find(s=>s.id===c.id); const p=sc0&&sc0.personas&&sc0.personas[last.fromP||0];
+  return `<div class="hist" onclick="openThread('${esc(c.id)}')"><span class="av" style="background:${last.me?'var(--green)':(p?p.color:'#e6ede6')};${last.me?'color:#fff':''}">${initials(last.me?myName():last.from)}</span>
+    <div style="flex:1;min-width:0">${label?`<em class="ib-ep">${esc(label)}</em>`:''}<b>${esc(co && String(c.title).endsWith(', '+co) ? String(c.title).slice(0, -co.length-2) : c.title)} ${c.status==='closed'?'<span class="pill on" style="margin-left:6px">Confirmed</span>':''}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last.me?'You':last.from)} · ${esc(last.subject||'')}, ${esc(stripFrame(last.body||'').slice(0,90))}</small></div>
+    ${c.unread?`<span class="badge">${c.unread}</span>`:''}<span class="chev">→</span></div>`;
+}
+let ibOpen = {};
+function ibToggle(k, el){ ibOpen[k] = el.open }
+openInbox = function(){
+  const cs=Object.values(loadCases()).filter(c=>c && (c.emails||[]).length);
+  const groups={}, act=(typeof campActive==='function'&&campActive())||null;
+  cs.forEach(c=>{ const m=/^cmp-(.+)-(\d+)$/.exec(c.id); const k=m?'c:'+m[1]:'single';
+    const g=groups[k]=groups[k]||{k, camp:m?m[1]:null, list:[], upd:0, unread:0};
+    g.list.push(Object.assign({}, c, {_ep:m?+m[2]:0})); g.upd=Math.max(g.upd, c.updated||0); g.unread+=c.unread||0 });
+  const G=Object.values(groups).sort((a,b)=> (b.camp&&act&&b.camp===act.id) - (a.camp&&act&&a.camp===act.id) || (a.k==='single') - (b.k==='single') || b.upd-a.upd);
+  const nT=cs.length, nP=G.length;
+  $('inboxCount').textContent = nT+' thread'+(nT===1?'':'s')+(nP>1?` · ${nP} projects`:'');
+  $('inboxList').innerHTML = nT ? G.map(g=>{
+    let name, sub, state='';
+    if(g.camp){ const c=campGet(g.camp), X=c&&campCtx(c);
+      name = X ? X.them : (g.list[0].title||'').split(', ').slice(-1)[0] || 'Campaign';
+      sub = X ? `Campaign · ${X.F.name} · ${c.side==='provider'?'Provider side':'Buyer side'}` : 'Campaign';
+      state = !c ? 'Closed' : (act&&act.id===g.camp) ? 'In progress' : c.status==='done' ? 'Finished' : c.status==='walked' ? 'Walked away' : 'Closed';
+      g.list.sort((a,b)=>a._ep-b._ep);
+    } else { name='Single scenarios'; sub='One-off meetings'; g.list.sort((a,b)=>(b.updated||0)-(a.updated||0)) }
+    const open = ibOpen[g.k]!=null ? ibOpen[g.k] : (g.unread>0 || (act&&act.id===g.camp) || G.length<=2);
+    return `<details class="ib-g" ${open?'open':''} ontoggle="ibToggle('${esc(g.k)}',this)"><summary><div><b>${esc(name)}</b><small>${esc(sub)}${state?` · <span class="ib-st ${state==='In progress'?'on':''}">${esc(state)}</span>`:''}</small></div>
+      <span class="ib-n">${g.unread?`<span class="badge">${g.unread}</span>`:''}${g.list.length} thread${g.list.length===1?'':'s'}</span></summary>
+      <div class="ib-list">${g.list.map(c=>ibRow(c, g.camp ? (c._ep>=1&&c._ep<=6?`Episode ${c._ep}`:'') : '', g.camp ? name : '')).join('')}</div></details>` }).join('')
+    : `<div class="empty">No email threads yet.<br><br><button class="btn gold" onclick="go('home')">Choose a scenario</button></div>`;
+  go('inbox');
+};
+/* input clean-up: keyboards and speech engines sometimes insert invisible or private characters (shown as a box) */
+function inClean(t){ let x=String(t==null?'':t); try{ x=x.replace(/[\p{Cn}\p{Co}\p{Cf}\p{Cs}\p{Extended_Pictographic}\u{FE00}-\u{FE0F}\u{1F3FB}-\u{1F3FF}]/gu,'') }catch(e){} return x.replace(/[￼�-​-‏‪-‮⁠-⁯﻿\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g,'$1').replace(/\s+([.,!?;:])/g,'$1').replace(/[ \t]{2,}/g,' ').trim() }
+userSays = (function(prev){ return function(text){ const a=[].slice.call(arguments); a[0]=inClean(text); if(!a[0]) return; return prev.apply(this, a) } })(userSays);
+
+/* telling the counterpart to leave is not agreement: they push back and ask for a real answer */
+const DISMISS_RX = /\b(?:you (?:can|could|may|are free to|'re free to|might as well|should) (?:just |simply )?(?:leave|walk away|walk|go elsewhere|go somewhere else|find (?:another|a different|someone else)|cancel|terminate|end|drop|quit|look elsewhere|pull out)|feel free to (?:leave|walk|cancel|go|look elsewhere)|take your business elsewhere)/i;
+if(typeof engineReply==='function'){ const _engineReplyDis = engineReply; engineReply = function(sc, st, text, o){
+  const t=inClean(text);
+  if(st && sc && !(o&&o.sandbox) && DISMISS_RX.test(t) && !/\b(?:don'?t|do not|never|wouldn'?t|won'?t|not)\b[^.]{0,20}(?:leave|walk|cancel|go)/i.test(t) && !/\?\s*$/.test(t)){
+    const r=_engineReplyDis.call(this, sc, st, t.replace(DISMISS_RX,'').trim()||'Hmm.', o);
+    try{
+      // undo anything the stripped sentence may have agreed
+      const P=(sc.personas||[])[0]||{}, M=st.disM=st.disM||{n:0}; M.n++;
+      if(typeof ev==='function') ev(st,'dismiss','Told the counterpart they could leave instead of negotiating.',-1);
+      if(typeof feel==='function'){ try{ feel(st,0,-8,-6) }catch(e){} }
+      const is=(sc.issues||[])[0];
+      const lines = M.n>1 ? ["If you really mean that, I'll report it upstairs today. Last chance: is there anything you can offer?","Then I'll take that as your answer. I'm disappointed, honestly."]
+        : [`That's a surprising thing to hear from a partner. Nobody wants to walk away here. Is there really nothing you can do${is?' on '+is.label:''}?`, `I didn't expect that. I'm not looking for a way out, I'm looking for a way through. What can you offer${is?' on '+is.label:''}?`];
+      return Object.assign({}, r, {turns:[{speaker:P.name, p:0, text:lines[(st.turn||0)%lines.length]}]});
+    }catch(e){ return r }
+  }
+  return _engineReplyDis.call(this, sc, st, t, o);
+} }
+/* a zero value reads as "no surcharge", not "a surcharge of 0%" */
+fmtVal = (function(prev){ return function(is, v){ const s=prev.apply(this, arguments);
+  try{ if(v===0 && is && is.fmt && is.unit==='pct'){ const m=/^(?:an?|the) ((?:temporary |one-?off |extra |small )?[a-z -]+?) of \{v\}%?(.*)$/i.exec(is.fmt); if(m) return 'no '+m[1].trim() } }catch(e){} return s } })(fmtVal);
+/* a bare "okay" is often just listening: check before treating it as a yes to their number */
+const ACK_BARE = /^\s*(?:ok(?:ay)?|alright|all right|right|sure|i see|got it|understood|mm+|uh-?huh|hmm+|yeah|yep)[.!,]*\s*$/i;
+if(typeof engineReply==='function'){ const _engineReplyAck = engineReply; engineReply = function(sc, st, text, o){
+  const t=String(text||''); if(!st || !sc || (o&&o.sandbox) || !ACK_BARE.test(t) || !st.expect || st.expect.type!=='offer') return _engineReplyAck.apply(this, arguments);
+  const exp=JSON.parse(JSON.stringify(st.expect)), before=Object.assign({}, st.agreed||{}), ne=(st.events||[]).length, cm=(typeof corrMeta==='function')?JSON.parse(JSON.stringify(corrMeta(st)||{})):null;
+  const r=_engineReplyAck.apply(this, arguments);
+  try{ const id=exp.issue; if(st.agreed && st.agreed[id]!=null && before[id]==null){
+      delete st.agreed[id]; st.expect=exp; if(st.events) st.events.splice(ne); if(cm && typeof corrMeta==='function'){ const m=corrMeta(st); for(const k in m) if(!(k in cm)) delete m[k] }
+      if(st.lastAgreed===id) st.lastAgreed=null;
+      const is=(sc.issues||[]).find(i=>i.id===id), P=(sc.personas||[])[is&&is.owner||0]||{};
+      const v=is?fmtVal(is,exp.value):'that';
+      return Object.assign({}, r, {turns:[{speaker:P.name, p:is&&is.owner||0, text:[`Just so I'm clear: is that a yes to ${v}?`, `Okay as in agreed? So ${v} works for you?`][(st.turn||0)%2]}]});
+  } }catch(e){}
+  return r;
+} }
+/* plain-English questions reach the right topic: "how is this affecting you" means impact, "what happened" means cause */
+const Q_SYN = [
+  [/\b(?:how (?:is|does|will|would|did|has) (?:this|that|it|the \w+) (?:affect\w*|hit\w*|hurt\w*|impact\w*|chang\w*)|what(?:'s| is| does| would be) (?:the|this|that) (?:impact|effect|damage|hit)|how bad is (?:it|this|that)|what does (?:this|that|it) mean for (?:you|your)|how much (?:does|will|would) (?:this|that|it) cost (?:you|your))\b/i, 'impact numbers'],
+  [/\b(?:what (?:exactly )?happened|what went wrong|what caused (?:this|that|it)|why did (?:this|that|it) happen|how did (?:this|that|it) happen|what(?:'s| is) behind (?:this|that|it))\b/i, 'cause reason'],
+  [/\b(?:who (?:else )?(?:is|needs to be) involved|who (?:has|gets) the (?:final )?(?:say|word)|who(?:'s| is) (?:making|signing))\b/i, 'decision approval'],
+  [/\b(?:what (?:would|could|might) (?:work|help) (?:for )?you|what (?:are|would be) your options|what else (?:could|can) (?:we|you) do|is there (?:another|a different|any other) way)\b/i, 'options alternatives']
+];
+if(typeof engineReply==='function'){ const _engineReplyQS = engineReply; engineReply = function(sc, st, text, o){
+  let t=String(text||'');
+  try{ if(sc && /\?/.test(t)){ const keys=[].concat(sc.hidden||[]).map(x=>x&&x.keys).filter(Boolean);
+      const hit=s=>keys.some(k=>{ try{ return new RegExp(k,'i').test(s) }catch(e){ return false } });
+      if(!hit(t)) for(const [re,w] of Q_SYN){ if(re.test(t)){ const t2=t.replace(/\?(\s*)$/, ' '+w+'?$1'); if(hit(t2)){ t=t2; break } } } } }catch(e){}
+  const a=[].slice.call(arguments); a[2]=t; return _engineReplyQS.apply(this, a);
+} }
+/* asking them about something only you can explain is not explaining it: they hand the question back */
+if(typeof engineReply==='function'){ const _engineReplyTB = engineReply; engineReply = function(sc, st, text, o){
+  const t=String(text||'').trim();
+  const pureQ = st && sc && !(o&&o.sandbox) && /\?\s*$/.test(t) && /^(?:(?:ok(?:ay)?|so|and|but|well|right)[,.]?\s+)?(?:what|why|how|when)\b/i.test(t) && /\b(?:happen\w*|went wrong|cause\w*|reason|why|fix\w*|prevent\w*|stop (?:it|this))\b/i.test(t) && !/\b(?:we|our|us|i|my|me)\b/i.test(t);
+  if(!pureQ) return _engineReplyTB.apply(this, arguments);
+  const said=Object.assign({}, st.topicsSaid||{}), fl=Object.assign({}, st.flags||{}), used=st.usedSet?new Set(st.usedSet):null;
+  const r=_engineReplyTB.apply(this, arguments);
+  try{ const tp=(sc.topics||[]).find(x=>/^(?:cause|prevent|fix|plan|comm)/.test(x.id) && (st.topicsSaid||{})[x.id]!==said[x.id]);
+    if(tp && !(sc.hidden||[]).some(h=>{ try{ return new RegExp(h.keys,'i').test(t) }catch(e){ return false } })){
+      st.topicsSaid=said; st.flags=fl; if(used) st.usedSet=used;
+      const P=(sc.personas||[])[tp.owner||0]||{};
+      const L = /^cause/.test(tp.id) ? ["That's what I'm asking you. You know your side of this better than I do.","Honestly, I was hoping you'd tell me. What happened on your side?"]
+        : ["That's my question for you. What will you do so this doesn't happen again?","I'd like to hear that from you. What's your plan?"];
+      return Object.assign({}, r, {turns:[{speaker:P.name, p:tp.owner||0, text:L[(st.turn||0)%2]}]});
+    } }catch(e){}
+  return r;
+} }
+
+/* engine_more: everyday meeting moves the core engine misread (repeat, priorities, "why", meet in the middle, parking, moving on, recap) */
+function emDirect(sc, st, text, line, p){
+  st.turn++; try{ const w=nlu(text); st.learnerTurns.push({t:text, n:w.n, a:{q:w.q,open:w.open,reason:w.reason,evidence:w.evidence,cond:w.cond,propose:w.propose,empathy:w.empathy,signpost:w.signpost,summary:w.summary}}) }catch(e){}
+  const turns=composeTurns(sc, st, {lines:[ln(p||0, line)]}, {noExtras:true}); try{ st.lastAI=turns.map(t=>t.text).join(' ') }catch(e){}
+  return {turns, end:false};
+}
+function emFocus(sc, st){ const id=(st.expect&&st.expect.issue)||st.focus||st.lastIssue; let is=(sc.issues||[]).find(i=>i.id===id && st.agreed[i.id]==null);
+  if(!is && typeof semNextIssue==='function'){ try{ is=semNextIssue(sc, st) }catch(e){} }
+  return is || (sc.issues||[]).find(i=>st.agreed[i.id]==null) || null }
+const EM = {
+  repeat:/\b(?:(?:can|could|would) you (?:please )?(?:repeat|say) (?:that|it|what you said)(?: again)?|(?:i )?(?:didn'?t|did not|couldn'?t) (?:quite )?(?:catch|get|hear) (?:that|it|you|what you said)|come again|pardon(?: me)?|say (?:that|it) again|one more time)\b/i,
+  priority:/\b(?:what(?:'s| is| are) (?:the )?(?:most important (?:thing|point|issue)?|your (?:top |main |biggest |first )?(?:priorit\w*|concern|goal))|what matters (?:most )?(?:to|for) you|what do you care about (?:the )?most|what(?:'s| is) (?:most )?important (?:to|for) you)\b/i,
+  low:/\b(?:that'?s|it'?s|that seems|that sounds|seems|sounds)\s+(?:a (?:bit|little|lot) |quite |really |very |rather |way )?(?:too low|low|not enough|on the low side|below (?:market|what we)|cheap|tight)\b|\bnot enough\b|\bthat won'?t cover\b/i,
+  high:/\b(?:that'?s|it'?s|that seems|that sounds|seems|sounds)\s+(?:a (?:bit|little|lot) |quite |really |very |rather |way )?(?:a lot|too (?:high|much|expensive|steep|low|long|short|aggressive)|expensive|steep|pricey|high|aggressive|tough|ambitious)\b|\bthat'?s a lot\b|\bout of (?:our|my) (?:budget|range)\b/i,
+  why:/^\s*(?:(?:i (?:see|understand)|okay|ok|right|hmm|interesting)[,.!]?\s*)?(?:(?:but |and |so )?why (?:is that|so|that number|that much|not lower|not higher|that)\??|how did you (?:get|arrive|come) (?:to|at) (?:that|this)(?: number| figure)?|what(?:'s| is) (?:that|this) (?:number |figure )?based on|where does (?:that|this) (?:number|figure) come from|why\?)\s*$/i,
+  middle:/\b(?:meet (?:you )?(?:in the middle|halfway)|split the difference|middle ground|meet halfway|somewhere in (?:the )?between)\b/i,
+  park:/\b(?:let me|i(?:'ll| will| need to| have to| must)|i'?d (?:like|need) to) (?:quickly |first )?(?:check|confirm|run (?:it|this|that) (?:by|past)|talk to|speak (?:to|with)|ask|get approval from|consult) (?:with )?(?:my|our) (?:manager|boss|team|director|cfo|ceo|finance(?: team)?|legal(?: team)?|management|head office|board)\b/i,
+  nice:/^\s*(?:(?:that )?sounds (?:interesting|good|great|fair|reasonable)|interesting|that makes sense|makes sense|good to know|fair enough|noted|i see what you mean)[.!]?\s*$/i,
+  next:/\b(?:(?:let'?s|can we|could we|shall we|i'?d like to) (?:now )?(?:move on|go on|turn|look|go) (?:to )?(?:at )?(?:the )?next (?:point|item|topic|issue|one)|(?:let'?s|can we|shall we) move on\b|next point,? please|what(?:'s| is) next on the (?:list|agenda))\b/i,
+  recap:/\b(?:what (?:have|did) we (?:agree|agreed|settle|decide)\w*(?: on| so far)?|where (?:are|do) we stand|(?:can|could) you (?:recap|summari[sz]e|sum up)|let'?s recap|to confirm,? what|what(?:'s| is) agreed so far)\b/i
+};
+if(typeof engineReply==='function'){ const _engineReplyEM = engineReply; engineReply = function(sc, st, text, o){
+  const t=String(text||'').trim();
+  try{
+    if(!st || !sc || (o&&o.sandbox) || (o&&o.channel==='email') || st.closing || /\d/.test(t)) return _engineReplyEM.apply(this, arguments);
+    const isN=(sc.issues||[]).length>0, M=st.emM=st.emM||{};
+    const say=(line,p)=>emDirect(sc, st, t, line, p);
+    if(EM.repeat.test(t) && st.lastAI && !/\b(?:price|fee|number|rate|term)s?\b/i.test(t)){
+      return say(['Sure. ','Of course. ','No problem. '][(st.turn||0)%3]+st.lastAI.replace(/^(?:sure|of course|no problem|glad to hear it|good|okay)[.,!]\s*/i,''), st.lastAIBy||0) }
+    if(isN && EM.recap.test(t)){
+      const ag=(sc.issues||[]).filter(i=>st.agreed[i.id]!=null), op=(sc.issues||[]).filter(i=>st.agreed[i.id]==null);
+      const lst=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+      const line = ag.length ? `So far we've agreed ${lst(ag.map(i=>i.label.replace(/^the /,'')+' at '+fmtVal(i,st.agreed[i.id])))}.`+(op.length?` Still open: ${lst(op.map(i=>i.label))}.`:` That covers everything on my list.`)
+        : `Nothing yet, to be honest. We're still apart on ${lst(op.slice(0,3).map(i=>i.label))}.`;
+      return say(line, 0) }
+    if(!isN) return _engineReplyEM.apply(this, arguments);
+    const is=emFocus(sc, st); if(!is) return _engineReplyEM.apply(this, arguments);
+    const P=is.owner||0, pos=(st.issues[is.id]||{}).pos, fv=pos!=null?fmtVal(is,pos):'';
+    if(EM.priority.test(t)){
+      const top=(sc.issues||[]).filter(i=>st.agreed[i.id]==null).sort((a,b)=>(b.weight||1)-(a.weight||1))[0]||is;
+      st.expect=st.expect||{type:'offer', issue:top.id, value:(st.issues[top.id]||{}).pos};
+      const why=top.explain||top.why||'';
+      return say(`Honestly, ${top.label} matters most to us.${why?' '+cap1(String(why).replace(/\.?$/,'.')):''} Where are you on that?`, top.owner||0) }
+    if(EM.why.test(t) && fv){
+      const why=is.explain||is.why; if(!why) return _engineReplyEM.apply(this, arguments);
+      M.why=(M.why||0)+1;
+      return say(`${cap1(String(why).replace(/\.?$/,'.'))}${M.why>1?' That really is our position.':''} So ${fv} on ${is.label} is where we are.`, P) }
+    const wantLow = is.better==='up';
+    if((wantLow ? EM.high.test(t) && !/\b(?:isn'?t|wasn'?t|not (?:a lot|too|that))\b/i.test(t) : EM.low.test(t)) && fv){
+      const d=(is.defend||[]).filter(x=>!st.usedSet.has('emdef|'+x)); const line=d[0]||is.explain||is.why||"It's in line with what the market pays for this.";
+      try{ st.usedSet.add('emdef|'+line) }catch(e){}
+      st.expect={type:'offer', issue:is.id, value:pos};
+      return say(`${cap1(String(line).replace(/\.?$/,'.'))} What number did you have in mind?`, P) }
+    if(EM.middle.test(t) && fv){
+      const mine=(st.offers[is.id]||[]).slice(-1)[0];
+      if(mine==null) return say(`Happy to look for the middle, but the middle of what? I haven't heard your number on ${is.label} yet.`, P);
+      let mid=(pos+mine)/2; const step=is.step||1; mid=Math.round(mid/(step>=1?1:step))*(step>=1?1:step);
+      if(is.unit==='money') mid=Math.round(mid/(mid>=100000?1000:mid>=1000?100:1))*(mid>=100000?1000:mid>=1000?100:1);
+      const a=[].slice.call(arguments); a[2]=`Let's meet in the middle at ${fmtVal(is,mid)}.`; return _engineReplyEM.apply(this, a) }
+    if(EM.park.test(t) && !/\b(?:works?|agree\w*|accept\w*|fine|deal|okay|ok|happy with|good with|in principle)\b/i.test(t)){
+      st.expect=null; M.parked=Object.assign(M.parked||{}, {[is.id]:true});
+      const nx=(sc.issues||[]).find(i=>i.id!==is.id && st.agreed[i.id]==null && !(M.parked||{})[i.id]);
+      const tail = nx ? ` In the meantime, shall we look at ${nx.label}?` : ` Is there anything else we can settle today?`;
+      if(nx) st.expect={type:'offer', issue:nx.id, value:(st.issues[nx.id]||{}).pos};
+      return say(`Of course. When can you come back to me on ${is.label}?${tail}`, P) }
+    if(EM.next.test(t)){
+      const L=sc.issues||[], k=L.indexOf(is), pk=M.parked||{};
+      const nx=L.slice(k+1).concat(L.slice(0,k)).find(i=>i.id!==is.id && st.agreed[i.id]==null && !pk[i.id]) || L.find(i=>i.id!==is.id && st.agreed[i.id]==null);
+      if(!nx) return say(`I think that's the last open point. Shall we wrap up ${is.label}?`, P);
+      const np=(st.issues[nx.id]||{}).pos; st.issues[nx.id].raised=true; st.expect={type:'offer', issue:nx.id, value:np};
+      return say(`Sure, let's look at ${nx.label}. We're at ${fmtVal(nx,np)}. How does that look to you?`, nx.owner||0) }
+    if(EM.nice.test(t) && st.expect && st.expect.type==='offer' && fv)
+      return say(`Glad to hear it. So does ${fv} on ${is.label} work for you?`, P);
+  }catch(e){}
+  return _engineReplyEM.apply(this, arguments);
+} }
 
 
 /* =========================================================
