@@ -3633,7 +3633,7 @@ function testVoice(){
      restart them while the mic is on, and merge each session's final text with overlap removal.
    · 'no-speech' / 'aborted' restarts are throttled so the mic never flickers in a loop.        */
 const IS_MOBILE_UA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-let rec=null, recOn=false, recStart=0, sendOnEnd=false, recCommitted='', recSession='', recRestarts=0, recFinTimer=null, recDone=true;
+let recInterim='', rec=null, recOn=false, recStart=0, sendOnEnd=false, recCommitted='', recSession='', recRestarts=0, recFinTimer=null, recDone=true;
 function mergeSpeech(a,b){
   a=(a||'').trim(); b=(b||'').trim();
   if(!a) return b; if(!b) return a;
@@ -3682,6 +3682,7 @@ function initRec(){
     }
     recSession = fin.trim();
     recRestarts = 0;
+    recInterim = interim.trim();
     const live = mergeSpeech(mergeSpeech(recCommitted, recSession), interim.trim());
     $('interim').textContent = dedupeWords(live);
   };
@@ -3692,7 +3693,7 @@ function initRec(){
     // 'no-speech' and 'aborted' are handled by onend
   };
   r.onend = ()=>{
-    recCommitted = mergeSpeech(recCommitted, recSession); recSession='';
+    recCommitted = mergeSpeech(mergeSpeech(recCommitted, recSession), recInterim); recSession=''; recInterim='';
     if(recOn){
       recRestarts++;
       if(recRestarts>6){ stopMic(true); return }           // nothing heard for a long time → finish
@@ -3705,6 +3706,7 @@ function initRec(){
 }
 function finishSpeech(){
   if(recDone) return; recDone=true; clearTimeout(recFinTimer);
+  if(recInterim){ recCommitted = mergeSpeech(mergeSpeech(recCommitted, recSession), recInterim); recInterim='' }
   const text = cleanSpeech(recCommitted); try{ window.PZ_ASR={raw:recCommitted, cleaned:text} }catch(e){} const dur=(Date.now()-recStart)/1000;
   recCommitted=''; recSession=''; $('interim').textContent='';
   if(!sendOnEnd || !S || S.ended) return;
@@ -3718,7 +3720,7 @@ function startMic(){
   if(S.speakingNow) bargeIn();
   if(!rec){ toast('Voice input needs Chrome or Edge (or Safari on iPhone). You can type instead.',3800); return }
   speechSynthesis.cancel(); S.skip=true;
-  recCommitted=''; recSession=''; recRestarts=0; recOn=true; recDone=false; recStart=Date.now(); sendOnEnd=false;
+  recCommitted=''; recSession=''; recInterim=''; recRestarts=0; recOn=true; try{ if(typeof P21!=='undefined') P21.bias(rec, S) }catch(e){} recDone=false; recStart=Date.now(); sendOnEnd=false;
   try{ rec.lang=settings.lang; rec.start() }catch(e){ try{ rec.abort() }catch(_){} setTimeout(()=>{ try{ rec.start() }catch(_){} },250) }
   $('mic').classList.add('live'); setTile('you','speaking'); setStatus('Listening… tap again when you finish');
 }
@@ -19225,7 +19227,12 @@ var P21 = (function(){
       X.cpRecent.push(all()); if(X.cpRecent.length>6) X.cpRecent.shift();
       return r };
   }
-  return {on, wrap, normalize, voiceFix};
+  /* recogniser hints: the meeting's own words (Chrome's contextual phrases, where the browser supports them) */
+  function bias(r, S_){ if(!r || !S_ || !S_.sc) return; const sc=S_.sc;
+    const words=[].concat((sc.issues||[]).map(i=>label(i).replace(/^the /,'')), (sc.personas||[]).map(p=>first(p.name)), ['discount','percent','contract','proposal','two-year contract','implementation','timeline','deal','agreed','get down to business','cut to the chase','how about you']);
+    try{ if(typeof SpeechRecognitionPhrase!=='undefined' && 'phrases' in r) r.phrases=[...new Set(words)].slice(0,40).map(w=>new SpeechRecognitionPhrase(w, 3.0)) }catch(e){}
+    try{ if(typeof SpeechGrammarList!=='undefined' || typeof webkitSpeechGrammarList!=='undefined'){ const G=new (window.SpeechGrammarList||window.webkitSpeechGrammarList)(); G.addFromString('#JSGF V1.0; grammar m; public <w> = '+[...new Set(words)].map(w=>w.toLowerCase().replace(/[^a-z ]/g,'')).join(' | ')+' ;', 1); r.grammars=G } }catch(e){} }
+  return {on, wrap, normalize, voiceFix, bias};
 })();
 if(typeof engineReply==='function') engineReply = P21.wrap(engineReply);
 
