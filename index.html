@@ -3704,7 +3704,7 @@ function initRec(){
 }
 function finishSpeech(){
   if(recDone) return; recDone=true; clearTimeout(recFinTimer);
-  const text = cleanSpeech(recCommitted); const dur=(Date.now()-recStart)/1000;
+  const text = cleanSpeech(recCommitted); try{ window.PZ_ASR={raw:recCommitted, cleaned:text, at:Date.now()} }catch(e){} const dur=(Date.now()-recStart)/1000;
   recCommitted=''; recSession=''; $('interim').textContent='';
   if(!sendOnEnd || !S || S.ended) return;
   if(!text){ setStatus('Didn\'t catch that, tap the mic and try again'); return }
@@ -3713,7 +3713,8 @@ function finishSpeech(){
 }
 function toggleMic(){ recOn ? stopMic(true) : startMic() }
 function startMic(){
-  if(!S || S.busy || S.ended) return;
+  if(!S || (S.busy && !S.speakingNow) || S.ended) return;
+  if(S.speakingNow) bargeIn();
   if(!rec){ toast('Voice input needs Chrome or Edge (or Safari on iPhone). You can type instead.',3800); return }
   speechSynthesis.cancel(); S.skip=true;
   recCommitted=''; recSession=''; recRestarts=0; recOn=true; recDone=false; recStart=Date.now(); sendOnEnd=false;
@@ -6345,16 +6346,18 @@ async function aiTurn(userContent){
   }
   S.personas.forEach((_,i)=>setTile(i,''));
   S.lastAI = out.turns||[];
-  S.skip=false; try{ refreshBrief() }catch(e){ console.warn(e) }
+  S.skip=false; S.barged=false; S.speakingNow=true; $('mic').disabled=false; try{ refreshBrief() }catch(e){ console.warn(e) }
   for(const t of S.lastAI){
     const idx = personaIdx(t.speaker), p=S.personas[idx];
     addLog('ai', t.text, p);
     setTile(idx,'speaking'); setStatus(`${p.name.split(' ')[0]} is speaking`);
+    S.spk={text:t.text, rest:S.lastAI.slice(S.lastAI.indexOf(t)+1).map(x=>x.text).join(' '), speaker:p.name, t0:Date.now(), rate:+settings.rate||1};
     await speak(t.text,p,idx);
     setTile(idx,'');
     if(S.ended) return;
+    if(S.barged) break;
   }
-  S.busy=false;
+  S.speakingNow=false; S.busy=false;
   /* P6 hardening: save the case state after every turn, so a reload or a closed tab in the middle of a meeting keeps what was agreed.
      Rollback: localStorage.setItem('pactliz_midsave','off') restores the old behavior (save only when the meeting ends). */
   try{ if(S.caseId && S.eng && localStorage.getItem('pactliz_midsave')!=='off'){ const c0=getCase(S.caseId); if(c0){ c0.state=dehydrate(S.eng); putCase(c0) } } }catch(e){ console.warn('mid-meeting save skipped', e) }
@@ -6372,7 +6375,11 @@ function personaIdx(name){
   if(i<0) i = S.personas.findIndex(p=>n.includes(p.name.split(' ')[0].toLowerCase()));
   return i<0?0:i;
 }
+function bargeIn(){ if(!S || !S.speakingNow) return; const k=S.spk; S.barged=true; S.skip=true; try{ speechSynthesis.cancel() }catch(e){}
+  try{ if(k && S.eng && S.eng.p19){ const ss=(k.text.match(/[^.!?]+[.!?]+\s*/g)||[k.text]).map(x=>x.trim()); const chars=(Date.now()-k.t0)/1000*14*k.rate; let c=0, h=0; while(h<ss.length && c+ss[h].length<=chars){ c+=ss[h].length+1; h++ } const unheard=(ss.slice(h).join(' ')+' '+k.rest).trim(); S.eng.p19.interrupted={heard:ss.slice(0,h).join(' '), unheard, speaker:k.speaker, at:Date.now()} } }catch(e){}
+  setStatus('Go ahead. I\'m listening'); }
 function userSays(text, dur){
+  if(S && S.busy && S.speakingNow && !S.ended){ bargeIn(); setTimeout(()=>userSays(text, dur), 150); return }
   if(!S || S.busy || S.ended) return;
   const words = text.split(/\s+/).filter(Boolean).length;
   S.userTurns.push({text, words, dur: dur||0});
@@ -8792,6 +8799,10 @@ function docTerms(sc, st){
   return (sc.issues||[]).filter(is=>!is.never).map(is=>{
     const S_=st.issues[is.id]||{}, a=st.agreed[is.id], mine=(st.offers[is.id]||[]).slice(-1)[0];
     if(a!=null) return {id:is.id, label:is.label, v:a, text:fmtVal(is,a), status:'agreed'};
+    /* P20 Decision C: an optional term that was not agreed (or was waived) is never put in the contract */
+    const cl=(typeof P20!=='undefined') ? P20.cls(sc, is.id) : null, wv=st.p19&&st.p19.contract&&st.p19.contract.waived&&st.p19.contract.waived[is.id];
+    if(wv) return {id:is.id, label:is.label, v:null, text:'Waived. Not included', status:'excluded'};
+    if(cl==='OPTIONAL') return {id:is.id, label:is.label, v:null, text:'Not included (optional, not agreed)', status:'excluded'};
     if(S_.raised || mine!=null) return {id:is.id, label:is.label, v:S_.pos, text:fmtVal(is,S_.pos), status:'proposed'};
     return {id:is.id, label:is.label, v:null, text:'To be agreed', status:'tba'};
   });
@@ -8999,7 +9010,7 @@ let dvPad=null;
 function dvSignSheet(){
   const cs=getCase(dvCase,false), d=docGet(cs,dvDoc), prev=d.prevId&&docGet(cs,d.prevId);
   const rows=d.items.map(it=>{ const p=prev&&prev.items.find(x=>x.id===it.id); const ch=p && (p.text!==it.text || p.status!==it.status);
-    const src = it.status==='agreed' ? '<small class="sg-src ok">Agreed in your meeting</small>' : it.status==='proposed' ? '<small class="sg-src new">Their proposal · signing accepts it</small>' : '<small class="sg-src open">Not agreed · stays open</small>';
+    const src = it.status==='agreed' ? '<small class="sg-src ok">Agreed in your meeting</small>' : it.status==='proposed' ? '<small class="sg-src new">Their proposal · signing accepts it</small>' : it.status==='excluded' ? '<small class="sg-src open">Optional · not in the contract</small>' : '<small class="sg-src open">Not agreed · stays open</small>';
     return `<div><span>${esc(docHead(it.label))}</span><b class="${it.status==='tba'?'tba':''}">${esc(it.text)}${ch?' <i class="chg">changed</i>':''}${src}</b></div>` }).join('') + (d.trap&&d.trap.extra?`<div><span>Renewal</span><b>automatic, 12 months</b></div>`:'');
   const nNew=d.items.filter(it=>it.status==='proposed').length;
   dvPop(`<h3>Sign the agreement</h3><div class="dv-s">These are the terms as written in this document. Check them against what you agreed before you sign. Signing makes them binding${nNew?`, including ${nNew} proposal${nNew>1?'s':''} you have not agreed in a meeting`:''}.</div>
@@ -13521,7 +13532,11 @@ var STM15 = (function(){
     if(/\b(name|called|breed)\b/.test(l)) return 'name'; if(/\bhow'?s (it|the \w+|your \w+) going\b|\bhow (is|are) (it|the \w+) going\b/.test(l)) return 'how';
     if(/\bplans?\b/.test(l)) return 'plan'; if(/^what\b/.test(l)) return 'what'; return 'yn' }
   /* the CP thread a question is about: named in the question, or the one the CP talked about last (pronouns) */
-  const LASTTH = new WeakMap();
+  /* P20: state kept on st (saved with the case) instead of a WeakMap, so a reload continues identically */
+  function StMap(name){ return { get(st){ const o=st&&st.__stm&&st.__stm[name]; return o&&o.__set ? new Set(o.__set) : o },
+    set(st,v){ if(!st) return; (st.__stm||(st.__stm={}))[name] = v instanceof Set ? {__set:[...v].slice(-60)} : v },
+    delete(st){ if(st&&st.__stm) delete st.__stm[name] } } }
+  const LASTTH = StMap('lastth');
   function threadFor(life, T, q, st){ const th=TH[life]||[]; const ql=low(q);
     const named=th.filter(t=>t.kw.test(ql)).map(t=>({t, s:((t.prio && /\b(do|did|can|could) you\b|\bwhen you were\b|\byou (still )?play\b/.test(ql))?t.prio:0)+1+0.3*((ql.match(new RegExp(t.kw.source,'g'))||[]).length)+(t.det.some(d=>d.kw && d.kw.test(ql))?2:0)+(/^(puppy|kids)$/.test(t.id)?0:0.5)})).sort((a,b)=>b.s-a.s);
     if(named.length) return {t:named[0].t, how:'named'};
@@ -13573,7 +13588,7 @@ var STM15 = (function(){
     ['sport',/\b(sports?|exercise|work ?out|keep fit|hobb\w*|free time|spare time|relax|active|stay (so )?fit|gym)\b/],['food',/\b(food|eat|cuisine|dish|restaurant|favou?rite (food|dish)|lunch|dinner)\b/],
     ['show',/\b(watch\w*|series|shows?|netflix|tv|television|films?|movies?|reading|books?|podcasts?)\b/],['travel',/\b(travel\w*|trips?|holidays?|vacation|abroad|getaway|go away)\b/],
     ['kids',/\b(kids|children|child|son|daughter)\b/],['pets',/\b(pets?|dogs?|cats?|puppy)\b/],['family',/\b(family|married|partner|live with|live alone|on your own|who do you live|anyone at home)\b/]];
-  const FOCUS = new WeakMap();
+  const FOCUS = StMap('focus');
   const SLOTMAP = {weekend:'weekend',plan:'plan',running:'sport',swim:'sport',cycle:'sport',fit:'sport',food:'food',spicy:'food',mornings:'food',bakery:'food',cooking:'food',show:'show',films:'show',shows:'show',detective:'show',podcasts:'show',travel:'travel',afterwards:'travel',home:'family',alone:'family',partner:'family',family:'family',kids:'kids',pets:'pets'};
   function matchFact(life, T, q, st){ const ql=low(q);
     const told=x=>toldFact(T,{text:x.def}); const fc=(st&&FOCUS.get(st))||{};
@@ -13786,7 +13801,7 @@ var STM15 = (function(){
     return false }
   function isSmallTalk(text, st){ const t=low(text).replace(/\b(job|work) offers?\b/g,'job'); if(bizLine(t)){ try{ if(st) CHAT.delete(st) }catch(e){} return false } try{ const S=P14DST.senses(text, []); const tl=low(text); if(S.some(x=>x.business && x.conf==='rule' && !(x.word==='move' && /\b(when|where|how|packing|moving|date|exactly)\b/.test(tl) && !/\b(price|discount|terms|figure|offer|\d)/.test(tl)))) return false }catch(e){} return true }
   /* outside the small-talk phase: chat only when the learner clearly starts or continues small talk */
-  const LAST=new WeakMap(), CHAT=new WeakMap(), OUT=new WeakMap(), DBG=new WeakMap();
+  const LAST=StMap('last'), CHAT=StMap('chat'), OUT=StMap('out'), DBG=new WeakMap();
   function wantsChat(sc, st, u){ const p=(st.stBy!=null?st.stBy:0)||0; const life=lifeOf(sc,p); const T=transcript(st).filter((l,i,a)=>!(i===a.length-1 && l.who==='user' && low(l.text)===low(u)));
     if(CHAT.get(st) && !BIZ_LINE.test(u)) return true;
     const ul=low(u); const cps=T.filter(l=>l.who==='cp'); const lastCp=cps[cps.length-1]; const mineSet=LAST.get(st)||new Set();
@@ -20054,6 +20069,89 @@ const P17 = (function(){
 })();
 if(typeof P17_CHAIN==='function' && typeof P16!=='undefined') engineReply = P17.wrap(P17_CHAIN);
 
+/* ===== PACTLIZ P20 core: contract policy (Decision C), term status, voice transcript normalisation, small-talk planner ===== */
+var P20 = (function(){
+  const low = s => String(s||'').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().toLowerCase();
+  /* ---- Contract rules: every term is MANDATORY or OPTIONAL, per scenario. Missing → null (never guessed). ---- */
+  const RULES = {
+    'negotiation':          {discount:'MANDATORY'},
+    'discovery':            {fee:'MANDATORY', discount:'MANDATORY'},
+    'contract-review':      {pay:'MANDATORY', term:'MANDATORY', ip:'MANDATORY', liab:'MANDATORY', law:'MANDATORY', late:'OPTIONAL', renew:'OPTIONAL', noncomp:'OPTIONAL'},
+    'contract-negotiation': {fee:'MANDATORY', term:'MANDATORY', pay:'MANDATORY', liab:'MANDATORY', credits:'OPTIONAL', inc:'OPTIONAL'},
+    'mg-negotiation':       {mg:'MANDATORY', royalty:'MANDATORY', advance:'MANDATORY', cross:'OPTIONAL', approval:'OPTIONAL'}
+  };
+  function cls(sc, id){ const r=RULES[sc&&sc.id]||(sc&&sc.contractRules)||null; const is=(sc&&sc.issues||[]).find(x=>x.id===id);
+    if(is && (is.mandatory===true || is.mandatory===false)) return is.mandatory?'MANDATORY':'OPTIONAL';
+    return r && r[id] ? r[id] : null }
+  /* ---- Term status: PROPOSED · COUNTERED · AGREED · REJECTED · WAIVED (null = not discussed) ---- */
+  function status(sc, st, id){
+    const w = st.p19 && st.p19.contract && st.p19.contract.waived || {};
+    if(w[id]) return 'WAIVED';
+    if(st.agreed && st.agreed[id]!=null) return 'AGREED';
+    const rej = st.p19 && st.p19.negotiation && st.p19.negotiation.rejected || {};
+    const mine=(st.offers&&st.offers[id]||[]).length, S_=st.issues&&st.issues[id]||{};
+    if(rej[id]) return 'REJECTED';
+    if(mine && S_.raised) return 'COUNTERED';
+    if(mine || S_.raised) return 'PROPOSED';
+    return null }
+  function terms(sc, st){ return (sc.issues||[]).filter(is=>!is.never).map(is=>({id:is.id, label:String(is.label||'').replace(/\s*\([^)]*\)/g,''), cls:cls(sc, is.id), status:status(sc, st, is.id)})) }
+  /* signing: every MANDATORY term AGREED; an unclassified term that was discussed must be resolved first; OPTIONAL never blocks */
+  function signCheck(sc, st){
+    const T=terms(sc, st);
+    const missingM=T.filter(t=>t.cls==='MANDATORY' && t.status!=='AGREED');
+    const unclassified=T.filter(t=>!t.cls && t.status && t.status!=='AGREED' && t.status!=='WAIVED');
+    const optionalOpen=T.filter(t=>t.cls==='OPTIONAL' && t.status && t.status!=='AGREED' && t.status!=='WAIVED');
+    return {ok: !missingM.length && !unclassified.length && T.some(t=>t.status==='AGREED'), missingM, unclassified, optionalOpen, T} }
+
+  /* ---- Voice transcript normalisation (fillers, stutters, mis-heard term words), applied to typed text too: one logic ---- */
+  const FILL = /\b(um+|uh+|er+|erm|hmm+(?= [a-z])|you know,?|i mean,?|like,(?= ))\s*/gi;
+  function lev(a,b){ if(Math.abs(a.length-b.length)>2) return 9; const d=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=d[0]; d[0]=i; for(let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1, d[j-1]+1, p+(a[i-1]===b[j-1]?0:1)); p=t } } return d[b.length] }
+  function normalize(sc, text){
+    let t=String(text||''); const before=t;
+    t=t.replace(FILL,'').replace(/\b(\w+)( \1\b)+/gi,'$1').replace(/\s{2,}/g,' ').trim();
+    /* two spoken tokens that join into a term word ("royal tea" → royalty, "dis count" → discount) */
+    const words=new Set(); (sc&&sc.issues||[]).forEach(is=>low(is.label).replace(/\([^)]*\)/g,'').split(/[^a-z]+/).forEach(w=>{ if(w.length>=6) words.add(w) }));
+    ['discount','royalty','guarantee','payment','liability','advance','contract','proposal','renewal','termination','compete','credits','approval'].forEach(w=>words.add(w));
+    t=t.replace(/\b([a-z]{2,})\s+([a-z]{2,})\b/gi,(m,a,b)=>{ const j=(a+b).toLowerCase(); if(words.has(a.toLowerCase())||words.has(b.toLowerCase())) return m; for(const w of words){ if(j.length>=6 && lev(j,w)<=(w.length>=7?2:1)) return w } return m });
+    /* spoken run-on with no punctuation: break before a question that follows a greeting or a statement */
+    if(!/[.!?,;]/.test(t.replace(/[.!?]$/,'')) && t.split(' ').length>=5)
+      t=t.replace(/^(.{6,}?)\s+(how (was|is|are|were|did|do|about)|what (did|do|are|about)|did you|do you|are you|have you|where (did|do|are)|when (did|do|are)|any plans)\b/i,(m,a,b)=>a.replace(/[.!]$/,'')+'. '+b.charAt(0).toUpperCase()+b.slice(1));
+    const lastS=(t.match(/[^.!?]+[.!?]?$/)||[t])[0].trim().toLowerCase().replace(/^((um+|uh+|so|and|but|okay|ok|well|oh|by the way|anyway|sorry|actually|hey|right)[, ]+)+/,'');
+    const isQ=/^(what|how|why|when|where|who|which|could|can|would|do|does|did|is|are|was|were|will|shall|may|have|has|any)\b/.test(lastS) || /\b(how about you|what about you|and you)$/.test(lastS);
+    if(t && /[.]$/.test(t) && isQ && t!==before) t=t.replace(/\.$/,'?');
+    if(t && !/[.!?]$/.test(t)) t += isQ ? '?' : (t!==before ? '.' : '');
+    t=t.replace(/^[a-z]/,c=>c.toUpperCase());
+    return t || before }
+
+  /* ---- Small-talk planner: answer the meaning of the learner's line; no invented facts ---- */
+  const POS=/\b(great|good|nice|lovely|fun|amazing|awesome|wonderful|perfect|relaxing|beautiful|enjoy\w*|love[ds]?|fantastic|excit\w*|happy)\b/i;
+  const NEG=/\b(bad|tired|exhaust\w*|sick|ill|rain\w*|terrible|awful|stress\w*|busy|hectic|cancel\w*|delay\w*|lost|broke|sad|worried|cold|hot|traffic|jet ?lag)\b/i;
+  const ACT=/\b(hik\w*|running|ran|swim\w*|cycl\w*|golf\w*|tennis|yoga|camping|fishing|ski\w*|climb\w*|cook\w*|bak\w*|shopping|gardening|painting|reading|read|bowling|karaoke|travel\w*|trip|concert|movie|film|show|football|soccer|baseball|basketball|badminton|gym|dinner|lunch|picnic|beach|festival|wedding|party|museum|walk\w*|drive|game)\b/i;
+  const PAST=/\b(went|was|were|had|did|took|spent|visited|tried|watched|played|ate|met|saw|got|came back|stayed|finished|last (weekend|week|night|month|year)|yesterday)\b/i;
+  const FUT=/\b(going to|gonna|will|plan(ning)? to|next (week|weekend|month)|tomorrow|this (weekend|evening))\b/i;
+  const PEOPLE=/\bwith (my |a |some |the )?(friends?|family|wife|husband|partner|kids|children|son|daughter|colleagues?|team|parents|brother|sister)\b/i;
+  const PLACE=/\b(in|to|at|near) ([A-Z][a-z]+( [A-Z][a-z]+)?)/;
+  function plan(text, mem){
+    const t=String(text||''), l=low(t); mem=mem||{asked:[]};
+    const act=(l.match(ACT)||[])[0], pos=POS.test(l), neg=NEG.test(l) && !/\bnot (bad|too bad)\b/.test(l);
+    const reaction = neg && !pos ? pick(["Oh no, that doesn't sound fun.","Ah, that's a shame.","Oof, sorry to hear that."], l)
+                   : pos ? pick(["That sounds great.","Oh, nice!","That sounds lovely."], l)
+                   : act ? pick(["Oh, nice.","Ah, sounds fun.","Nice."], l) : pick(["I see.","Ah, okay.","Right."], l);
+    const qs=[];
+    if(act && PAST.test(l)){ if(!PLACE.test(t) && !/\bwhere\b/.test(l)) qs.push('Where did you go?'); if(!PEOPLE.test(l)) qs.push('Who did you go with?'); qs.push(pos?'What was the best part?':'How was it?') }
+    else if(act && FUT.test(l)){ qs.push('What are you most looking forward to?'); if(!PLACE.test(t)) qs.push('Where are you going?') }
+    else if(act){ qs.push(`How often do you get to do that?`); qs.push('How did you get into it?') }
+    else if(neg) qs.push('Has it been like that for a while?');
+    else if(PAST.test(l)) qs.push('How did that go?');
+    const q = qs.find(x=>!mem.asked.includes(x.toLowerCase()));
+    return {reaction, question:q||null, topic:act||null, pol: neg&&!pos?'neg':pos?'pos':'neu'} }
+  function pick(a, seed){ let h=0; for(const c of String(seed)) h=(h*31+c.charCodeAt(0))>>>0; return a[h%a.length] }
+  const STOP=new Set('the a an and or but so to of in on at for with my your our i you we it is was were be been this that just really very about from have has had do did not no yes oh well then there here what how when where who why can could would will'.split(' '));
+  const content = s => low(s).replace(/[^a-z ]/g,' ').split(' ').filter(w=>w.length>2 && !STOP.has(w));
+  function relevant(user, reply){ const U=new Set(content(user).map(w=>w.slice(0,5))); return content(reply).some(w=>U.has(w.slice(0,5))) }
+  return {RULES, cls, status, terms, signCheck, normalize, plan, relevant, content};
+})();
+
 /* ===== PACTLIZ P19, Conversation Orchestrator (stage-based) =====
    USER INPUT → Understanding (P17/P18) → Orchestrator (mode + stage, transition confidence) →
    ONE engine per turn: Small Talk (P15 STM + P19 composer) | Business (P17 → P9 core) | Contract (P19) →
@@ -20095,6 +20193,7 @@ var P19 = (function(){
   const BIZ_NOUN = /\b(agency|vendor|supplier|partner(ship)? (agreement|program)|requirements?|start date|go-live|onboarding|implementation|scope|deliverables?|reports?|reporting|invoice\w*|draft|redline\w*|legal team|procurement|my (cfo|ceo|board|legal|finance)|check with my (team|boss|manager|cfo)|email you|send (you|over) (the|a|our))\b/;
   const AGENDA_RX = /\b(let'?s|we should|shall we|should we|can we|could we|maybe we|we can|i'?d like to|want to)\b[^.?!]{0,20}\b(start|begin|review|look at|go (over|through|to)|get into|pull up|open|see|discuss|check|move on to|talk about)\b|\b(now|then) we (check|review|look at|see|go)\b|\bback to (the|our|your) (?!weekend|trip|kids|family)\w+|^(ok(ay)?|right|so|alright)[.,]? (the |our |your )?(\w+ )?(clause \d+|report|plan|list|backlog|sheet|agenda|timeline|questions|results?|proposal|deck|draft|numbers|budget|schedule|test plan|term sheet|escalation \w+|qa \w+|roadmap|figures|slides)\b|\bi (prepared|brought|have) (the|a|our) (term sheet|deck|proposal|draft|slides|agenda|numbers|report)\b/;
   const TERM_W = /\b(price|pricing|discount\w*|fees?|royalt\w*|guarantee|payment terms?|payments?|contract (length|term|value)|contracts?|clauses?|proposal|budget|liability|non-?compete|termination|notice period|service credits?|sla|approval time|price increases?|minimum guarantee)\b/;
+  const BRIDGE_RX = /\b(thanks?|thank you)( so much)? for (making|taking|finding) (the )?time\b|\bthanks? for having (me|us)\b|\b(good|nice|great) to (finally )?(meet|see you|sit down)\b[^.?!]*\b(about|to (discuss|talk|go over))\b|^(anyway|well|so|okay so|alright)[,.!… ]*$|\banyway[,.!… ]*$/;
   const PERS_Q = /\b(can i ask|how long have you|you'?ve been|your (role|weekend|family|kids|trip|holiday|hobb\w*)|where are you from|how are you)\b/;
   const BIZ_Q = /\b(forecast|volume|sales|units|timeline|deadline|budget|numbers?|needs?|priorit\w*|requirements?|scope|delivery|launch date|rollout|stores?|markets?|customers?)\b/;
   /* ---------- Understanding (reuses P17/P18) ---------- */
@@ -20105,11 +20204,13 @@ var P19 = (function(){
     const figs = U.acts.flatMap(a=>a.figs||[]).filter(f=>f && f.id);
     const iss = [...new Set(U.acts.flatMap(a=>a.iss||[]))];
     const labels = (sc.issues||[]).filter(is=>{ const w=low(is.label).replace(/^the /,'').replace(/\s*\([^)]*\)/g,''); return w && t.includes(w) }).map(is=>is.id);
-    const q = /\?\s*$/.test(String(text).trim()) || /^(how|what|where|when|who|why|do|did|are|is|have|can|could|would)\b/.test(t);
+    const t0 = t.replace(/^((um+|uh+|er+|so|and|but|okay|ok|well|oh|by the way|anyway|sorry|actually|hey|right)[, ]+)+/,'');
+    const q = /\?\s*$/.test(String(text).trim()) || /^(how|what|where|when|who|why|which|do|does|did|are|is|was|were|have|has|can|could|would|will|any)\b/.test(t0) || /\b(how about you|what about you|and you\b|do you|did you|have you|are you|were you|is it|was it)\b/.test(t);
     return {U, t, types, figs, iss:[...new Set(iss.concat(labels))], labels, q, raw:text} }
   function cpLast(st){ const T=nz(()=>ST13.lines(st), null) || nz(()=>st.st13.lines, null) || []; for(let i=T.length-1;i>=0;i--){ if(T[i] && T[i].who!=='user') return String(T[i].text||'') } return String(st.lastAI||'') }
   function cpReg(sc, st){ const c=cpLast(st); if(!c) return null; const lc=low(c);
     if(REVIEW_RX.test(c) && /\b(shall|should|can|let'?s|ready)\b/i.test(c)) return 'contract';
+    if(/\b(shall we get started|let'?s get started|shall we (start|begin)|get down to business)\b/.test(lc)) return 'biz';
     if(DEAL_W.test(c) || BIZ_Q.test(lc) || (sc.issues||[]).some(is=>lc.includes(low(is.label).replace(/^the /,'')))) return 'biz';
     if(SOC_Q.test(lc) || SOCMARK.test(lc) || /\b(my (daughter|son|kids|partner|cat|class|run|race|move)|weekend|holiday|cooking|football|running|swim\w*|kettles?|boxes)\b/.test(lc)) return 'small';
     const m=st.p19 && st.p19.mode; return m==='SMALL_TALK' ? 'small' : m ? 'biz' : 'small' }
@@ -20126,7 +20227,7 @@ var P19 = (function(){
       if(!(has(/^NEG_/) && I.figs.length)) return {from, to:'CLOSING', conf:.95, trigger:'closing', explicit:true, evidence:['closing words'], approved:true} }
     /* contract stage */
     const agreed = agreedIds(sc, st);
-    if(SIGN_RX.test(I.raw) && !NOSIGN_RX.test(I.raw) && !SIGNLATER_RX.test(I.raw)){ ev.push('sign wording'); return {from, to:'CONTRACT_REVIEW', conf:1, trigger:'sign', explicit:true, evidence:ev, approved:true} }
+    if(SIGN_RX.test(I.raw) && !NOSIGN_RX.test(I.raw) && !SIGNLATER_RX.test(I.raw) && agreed.length && !(I.figs.length && I.types.some(x=>/^NEG_(OFFER|ACCEPT)/.test(x)))){ ev.push('sign wording'); return {from, to:'CONTRACT_REVIEW', conf:1, trigger:'sign', explicit:true, evidence:ev, approved:true} }
     if(REVIEW_RX.test(I.raw) && agreed.length){ return {from, to:'CONTRACT_REVIEW', conf:.95, trigger:'review', explicit:true, evidence:['review request', agreed.length+' agreed'], approved:true} }
     if(cr==='contract' && agreed.length && from!=='CONTRACT_REVIEW' && !SOC_Q.test(I.t)){ return {from, to:'CONTRACT_REVIEW', conf:.85, trigger:'cp-review', explicit:false, evidence:['counterpart opened the review'], approved:true} }
     if(from==='CONTRACT_REVIEW'){
@@ -20146,7 +20247,7 @@ var P19 = (function(){
     if(bizStarted(st, X)){
       const delib = /^(ok(ay)?[,.]? |so[,.]? |well[,.]? )?(let me think( about (it|that))?|hmm+|give me a (second|sec|minute|moment))\b/.test(I.t);
       const weakBiz = !delib && (B.includes('PROCESS') || B.includes('TRANSITION') || has(/^NEG_QUESTION$/) || (B.includes('BIZ_ACK') && cr==='biz') || BIZ_NOUN.test(I.t));
-      if(from==='BUSINESS_DISCUSSION' || from==='CLOSING'){ const explicitSoc = SOC_Q.test(I.t) || SOCMARK.test(I.t) || PERS_Q.test(I.t); const bizTalk = TERM_W.test(I.t) || I.labels.length>0 || BIZ_Q.test(I.t) || BIZ_NOUN.test(I.t); const sm = !strongBiz && !bizTalk && (explicitSoc ? true : !weakBiz) && (socialSig || (cr==='small' && !weakBiz && I.U.core!=='move'));
+      if(from==='BUSINESS_DISCUSSION' || from==='CLOSING'){ const askQ = I.q || /\?/.test(I.raw); const explicitSoc = (SOC_Q.test(I.t) || PERS_Q.test(I.t) || SOCMARK.test(I.t)) && askQ; const bizTalk = TERM_W.test(I.t) || I.labels.length>0 || BIZ_Q.test(I.t) || BIZ_NOUN.test(I.t); const sm = !strongBiz && !bizTalk && explicitSoc; /* P20 mode stability: only an explicit small-talk question or aside leaves business */
         return {from, to: sm?'SMALL_TALK':'BUSINESS_DISCUSSION', conf: sm?.8:.85, trigger: sm?'aside':'continue', explicit:false, evidence:[sm?'social only':'business continues'], approved:true} }
       /* an aside: it goes on only while the learner chats */
       const back = strongBiz || TERM_W.test(I.t) || (!socialSig && (weakBiz || cr!=='small'));
@@ -20209,6 +20310,13 @@ var P19 = (function(){
       ss.pop(); if(sd && !ss.some(s=>low(s).includes(low(sd).slice(0,20)))) ss.push(sd) }
     if(!ss.length) ss = [userAsked ? "Ha, nothing much to tell, honestly." : "Oh, nice. I like that."];
     t = ss.join(' ');
+    /* relevance: a statement gets a reply about what the learner actually said (no invented facts) */
+    if(typeof P20!=='undefined' && !userAsked && !m && P20.content(text).length>=2){ /* only when the fact-based engine produced nothing */
+      const pl=P20.plan(text, {asked:X.cpQs}); const sd=selfDisclosure(sc, st, X, text);
+      t = [pl.reaction, (lastTwoQ && sd) ? sd : (pl.question || sd || '')].filter(Boolean).join(' ') }
+    /* counterpart-led bridge: only when the learner frames the meeting or closes the topic */
+    X._bridge=false;
+    if(BRIDGE_RX.test(low(text)) && !userAsked){ t = t.replace(/\s*[^.!?]*\?\s*$/,'').trim(); t = (t?t+' ':'') + 'Shall we get started?'; X._bridge=true }
     return {p, text:t, src:'STM15+P19'} }
 
   /* ---------- Contract Engine ---------- */
@@ -20231,11 +20339,12 @@ var P19 = (function(){
     X.stage = 'CONTRACT';
     if(X.contract.signed){ intent='after-sign'; text = CONFIRM_RX.test(I.t) || /thank/.test(I.t) ? "Likewise, it's signed, and we'll send the countersigned copy over." : `It's already signed on ${joinL(listTerms(sc, st, X.contract.signedTerms||agreed))}. Anything else before we wrap up?` }
     else if(SIGN_RX.test(I.raw) && !NOSIGN_RX.test(I.raw) && !SIGNLATER_RX.test(I.raw)){
-      intent='sign';
+      intent='sign'; const C=P20.signCheck(sc, st);
       if(!agreed.length) text = "We haven't agreed any terms yet, so there's nothing to sign. Let's settle the terms first.";
-      else if(open.length) text = `Before we sign, we still need to settle ${joinL(open.map(lab))}, ${open.length>1?'those are':'that is'} still open. Shall we look at ${open.length>1?'them':'it'} first?`;
+      else if(C.missingM.length) text = `Before we sign, we still need to agree ${joinL(C.missingM.map(t=>t.label))}, ${C.missingM.length>1?'those are':'that is'} required in the contract. Shall we settle ${C.missingM.length>1?'them':'it'} first?`;
+      else if(C.unclassified.length) text = `Before we sign, I need to confirm with our legal team whether ${joinL(C.unclassified.map(t=>t.label))} must be in the contract.`;
       else { X.contract.signed=true; X.contract.signedTerms=agreed.slice(); X.stage='COMPLETED';
-        text = `Perfect. Then we're signing on ${joinL(listTerms(sc, st, agreed))}. Signed, thank you, it's a pleasure doing business with you.` } }
+        text = `Perfect. Then we're signing on ${joinL(listTerms(sc, st, agreed))}.` + (C.optionalOpen.length ? ` ${joinL(C.optionalOpen.map(t=>t.label))} ${C.optionalOpen.length>1?'are':'is'} not included, since we didn't agree ${C.optionalOpen.length>1?'them':'it'}.` : '') + ` Signed, thank you, it's a pleasure doing business with you.` } }
     else {
       /* a claim or a change about an agreed term */
       let figs = I.figs.filter(f=>agreed.includes(f.id));
@@ -20248,18 +20357,29 @@ var P19 = (function(){
       else if(figs.length && CLAIM_RX.test(I.t)){ intent='confirm-claim'; text = `Yes, that's right: ${joinL(listTerms(sc, st, [...new Set(figs.map(f=>f.id))]))}.` }
       else if(CHANGE_RX.test(I.t) && I.iss.some(id=>agreed.includes(id))){ const id=I.iss.find(x=>agreed.includes(x)); intent='change'; text = `${lab(id)} is agreed at ${L.fv(L.issueDef(sc,id), st.agreed[id])}. Reopening it now would reopen the whole package, so I'd keep it as agreed.` }
       else if(SIGN_RX.test(I.raw) && SIGNLATER_RX.test(I.raw)){ intent='sign-later'; text = open.length ? `Before we sign, we still need to settle ${joinL(open.map(lab))}.` : `That works. We'll put ${joinL(listTerms(sc, st, agreed))} into the final draft, and we sign when it's ready.` }
-      else if(CONFIRM_RX.test(I.t) && X.contract.reviewed){ intent='confirm'; X.contract.confirmed=true; text = open.length ? `Good. We still have ${joinL(open.map(lab))} open, so we'll settle ${open.length>1?'those':'that'} before signing.` : "Great. Then everything's in place, and we can sign whenever you're ready." }
+      else if(CONFIRM_RX.test(I.t) && X.contract.reviewed){ intent='confirm'; X.contract.confirmed=true; const C=P20.signCheck(sc, st); open.length=0; C.missingM.forEach(t=>open.push(t.id)); text = open.length ? `Good. We still have ${joinL(open.map(lab))} open, so we'll settle ${open.length>1?'those':'that'} before signing.` : "Great. Then everything's in place, and we can sign whenever you're ready." }
       else { intent='review'; X.contract.reviewed=true;
         const tl = listTerms(sc, st, agreed);
-        text = `Sure. Here's what we've agreed: ${joinL(tl)}.` + (open.length ? ` Still open: ${joinL(open.map(lab))}.` : ' That covers everything, so the contract will reflect exactly those terms.') + (open.length ? '' : ' Does that match your notes?') } }
+        const C=P20.signCheck(sc, st);
+        text = `Sure. Here's what we've agreed: ${joinL(tl)}.` + (C.missingM.length ? ` Still to agree, and required in the contract: ${joinL(C.missingM.filter(t=>t.status).map(t=>t.label).concat(C.missingM.filter(t=>!t.status).map(t=>t.label)))}.` : '') + (C.optionalOpen.length ? ` Not included unless we agree ${C.optionalOpen.length>1?'them':'it'}: ${joinL(C.optionalOpen.map(t=>t.label))}.` : '') + (!C.missingM.length ? ' The contract will reflect exactly those terms. Does that match your notes?' : '') } }
     return {turns:[{speaker:((sc.personas||[])[speaker]||{}).name, p:speaker, text}], end:false, intent} }
 
+  const WAIVE_RX = /\b(leave (the |that |it )?[a-z\- ]{0,40}\bout|drop (the |that )?|waive|skip (the )?|don'?t need (the |a )?|do without|without (the|a) |take (the |it )?[a-z\- ]{0,30}out|remove (the )?)\b/i;
+  function waiver(sc, st, X, I){
+    if(!WAIVE_RX.test(I.raw) || I.figs.length) return null;
+    const id = I.iss.find(x=>st.agreed[x]==null) || I.labels.find(x=>st.agreed[x]==null); if(!id) return null;
+    const c=P20.cls(sc, id), lab=L.issueDef(sc, id).label.replace(/\s*\([^)]*\)/g,''), is=L.issueDef(sc,id), p=is.owner!=null?is.owner:(st.lastAIBy||0);
+    let t;
+    if(c==='OPTIONAL'){ (X.contract.waived=X.contract.waived||{})[id]=true; t=`That's fine with us. We'll leave ${lab} out of the contract.` }
+    else if(c==='MANDATORY') t=`I'm afraid ${lab} is required in the contract, so we can't leave it out. We need to agree it.`;
+    else t=`I'll need to check with our legal team whether ${lab} can be left out before we agree to that.`;
+    return {turns:[{speaker:((sc.personas||[])[p]||{}).name, p, text:t}], end:false} }
   /* ---------- Response Validation ---------- */
   function dealRx(sc){ const w=(sc.issues||[]).map(is=>low(is.label).replace(/^the /,'').replace(/\s*\([^)]*\)/g,'').replace(/[^a-z ]/g,'')).filter(x=>x.length>3); return w.length ? new RegExp('\\b('+w.join('|')+')\\b','i') : null }
   const SMALL_DEAL = /\$\s?\d|\d+(\.\d+)?\s?(%|percent)|\b\d{1,3}(,\d{3})+\b|\bnet ?\d+|\b(price|pricing|prices|discount\w*|fees?|royalt\w*|guarantee|payments?|terms|contracts?|clauses?|proposal|agreements?|negotiat\w*|sign(ing)? (the|this|it|off)|signing|signature|deal)\b/i;
   function validateSmall(sc, X, r, text){
     const DR=dealRx(sc); let changed=false;
-    r.turns.forEach(tu=>{ const ss=sents(tu.text); const keep=ss.filter(s=>!SMALL_DEAL.test(s) && !(DR && DR.test(s)) && !/\b(get started|get down to|where were we|back to (it|business))\b/i.test(s)); if(keep.length!==ss.length){ changed=true; tu.text=keep.join(' ') } });
+    r.turns.forEach(tu=>{ const ss=sents(tu.text); const keep=ss.filter(s=>!SMALL_DEAL.test(s) && !(DR && DR.test(s)) && !(!X._bridge && /\b(get started|get down to|where were we|back to (it|business))\b/i.test(s))); if(keep.length!==ss.length){ changed=true; tu.text=keep.join(' ') } });
     r.turns = r.turns.filter(tu=>tu.text.trim());
     if(!r.turns.length){ const p=X._p||0; r.turns=[{speaker:X._pn, p, text:/\?/.test(text)?"Ha, not much to report, honestly.":"Oh, nice."}] }
     return changed }
@@ -20267,6 +20387,7 @@ var P19 = (function(){
     let changed=false;
     r.turns.forEach(tu=>{ const ss=sents(tu.text); const keep=ss.filter(s=>!(/\?\s*$/.test(s) && (SOC_Q.test(low(s)) || PERS_Q.test(low(s))) && !DEAL_W.test(s) && !BIZ_Q.test(low(s)))); if(keep.length && keep.length!==ss.length){ changed=true; tu.text=keep.join(' ') } });
     return changed }
+  function unitHit(sc, raw, id, v){ try{ const is=L.issueDef(sc,id); const f=low(L.fv(is,v)).replace(/[^0-9.]/g,''); return f && low(nz(()=>P18Num.digits(raw),raw)).replace(/,/g,'').includes(f) }catch(e){ return false } }
   /* safety: an agreement may only appear on an explicit acceptance that the business engine verified */
   const NEGMARK = /\b(not sustainable|isn'?t sustainable|isn'?t (workable|realistic|possible)|not (workable|realistic)|deal[- ]?breakers?|non-?starter|no-?go|can'?t (do|accept|agree|go)|cannot (do|accept|agree)|won'?t (work|do|accept)|not (acceptable|possible|ok|okay|good enough)|too (high|low|much|long|short|steep)|is what we can|the most we can|the best we can|only (do|go|offer)|at most|maximum|our limit)\b/i;
   function guardAgreement(sc, st, X, I, S0, r){
@@ -20280,11 +20401,15 @@ var P19 = (function(){
     const resumeOnly = (I.types.includes('RESUME') || /\b(back to (the|it|business|work|our)|where were we|anyway)\b/.test(I.t)) && !accWord;
     const pos0 = nz(()=>S0.iss[k].pos, null);
     const notCp = false; /* an agreement on the learner's own figure is the core's decision (P9 gate E1c); not overridden here */
-    const why = resumeOnly ? 'going back to the deal is not an acceptance' : notCp ? 'agreed figure is not the counterpart standing figure' : justRejected ? 'bare yes to a figure the learner just rejected' : NEGMARK.test(I.t) ? 'negative wording' : ownFig ? 'learner named a different figure' : (bare && X.prev==='SMALL_TALK' && cpReg(sc, st)==='small') ? 'bare yes right after small talk' : null;
+    const HARD = /\b(accept\w*|agree\w*|deal|go with|take it|we'?ll take|yes|yep|yeah|works for (us|me)|that works|let'?s do (it|that)|it'?s a deal|done|confirmed?)\b/;
+    const statesFig = I.figs.some(f=>f.id===k && L.sameV(f.v, v)) || unitHit(sc, I.raw, k, v);
+    const softOnly = !HARD.test(I.t) && !statesFig;
+    const why = softOnly ? 'no explicit acceptance (sure / sounds good / okay never agree)' : resumeOnly ? 'going back to the deal is not an acceptance' : notCp ? 'agreed figure is not the counterpart standing figure' : justRejected ? 'bare yes to a figure the learner just rejected' : NEGMARK.test(I.t) ? 'negative wording' : ownFig ? 'learner named a different figure' : (bare && X.prev==='SMALL_TALK' && cpReg(sc, st)==='small') ? 'bare yes right after small talk' : null;
     if(!why) return null;
     L.restore(st, S0, true);
     const p = is.owner!=null ? is.owner : (st.lastAIBy||0);
     const t = notCp ? `Just to check: we're at ${L.fv(is, pos0)} on ${is.label.replace(/\s*\([^)]*\)/g,'')}, not ${L.fv(is, v)}. Are you accepting ${L.fv(is, pos0)}?`
+            : why.startsWith('no explicit') ? `Good. So can we agree on ${L.fv(is, v)} for ${is.label.replace(/\s*\([^)]*\)/g,'')}?`
             : resumeOnly ? `Sure. On ${is.label.replace(/\s*\([^)]*\)/g,'')}, we're at ${L.fv(is, pos0!=null?pos0:v)}. Can you accept that?`
             : ownFig ? `So you're at ${L.fv(is, ownFig.v)} on ${is.label.replace(/\s*\([^)]*\)/g,'')}, and we're at ${L.fv(is, v)}. Where can you move?`
             : why==='negative wording' ? `Understood, ${L.fv(is, v)} on ${is.label.replace(/\s*\([^)]*\)/g,'')} doesn't work for you. What would?`
@@ -20307,14 +20432,45 @@ var P19 = (function(){
     return function(sc, st, text, o){
       if(!on() || !L || !st || !sc || (o&&(o.channel==='email'||o.sandbox)) || typeof P17==='undefined' || typeof STM15==='undefined') return inner.apply(this, arguments);
       const X=S(st); X.n=(X.n||0)+1;
+      const raw0=text; if(typeof P20!=='undefined'){ text=P20.normalize(sc, text); arguments[2]=text }
+      const asr = (typeof window!=='undefined' && window.PZ_ASR && window.PZ_ASR.cleaned===raw0) ? window.PZ_ASR : null;
       let I=null, T=null;
       try{ I=understand(sc, st, text); T=transition(sc, st, X, I) }catch(e){ rec(X.log, {err:'understand '+String(e&&e.stack||e).slice(0,200)}); return inner.apply(this, arguments) }
       const S0 = L.snap(st);
+      /* barge-in: the learner spoke while the counterpart was talking */
+      const intr = X.interrupted && (Date.now()-X.interrupted.at < 600000) ? X.interrupted : null; X.interrupted = null;
+      if(intr && intr.unheard){ rec(X.log, {n:X.n, interrupted:intr.unheard.slice(0,120)});
+        if(/^(sorry|oh sorry|go on|go ahead|please (go on|continue)|carry on|continue|you first|after you|no,? (go|please)|sorry,? go (on|ahead))\b[^?]{0,25}$/.test(I.t)){
+          const p=X._p!=null?X._p:((st.stBy!=null?st.stBy:0)||0); const pn=intr.speaker || ((sc.personas||[])[p]||{}).name;
+          const pi=Math.max(0,(sc.personas||[]).findIndex(x=>x.name===pn)); const txt='Sure. '+intr.unheard.replace(/^(so|and|well),?\s*/i,'');
+          L.noteUser(sc, st, text); L.learnerTurn(st, text); L.noteCp(sc, st, pi, txt); nz(()=>ST13.setCpAfterUser(st, [{p:pi, text:txt}])); nz(()=>SI4Bridge.persist(sc, st));
+          remember(X, text, 'user'); remember(X, txt, 'cp');
+          return {turns:[{speaker:pn, p:pi, text:txt}], end:false} }
+        X._unheard = intr.unheard }
+      /* memory: "do you remember what I said about…" is answered from what the learner actually said */
+      if(/\b(do you remember|remember (what|when|where)|did i (tell|mention)|what did i (say|tell you)|like i (said|told you)|as i (said|mentioned))\b/.test(I.t) && I.q){
+        const facts=X.relationship.facts.filter(f=>f.n<X.history.length); const ws=new Set(nz(()=>P20.content(text),[]).map(w=>w.slice(0,5)).filter(w=>!/^(remem|menti|said|tell)/.test(w)));
+        const best=facts.map(f=>({f, k:nz(()=>P20.content(f.text),[]).filter(w=>ws.has(w.slice(0,5))).length})).sort((a,b)=>b.k-a.k)[0];
+        if(best && (best.k>0 || !ws.size)){ const you=best.f.text.replace(/\bI'm\b/g,'you were').replace(/\bI am\b/g,'you are').replace(/\bI\b/g,'you').replace(/\bmy\b/gi,'your').replace(/\bme\b/g,'you').replace(/\bwe\b/gi,'you').replace(/\bour\b/gi,'your').replace(/[.!]+$/,'');
+          const p=(st.stBy!=null?st.stBy:0)||0; const txt=`Of course. You said ${you.charAt(0).toLowerCase()+you.slice(1)}.`.replace(/\. ([a-z])/g,(m,c)=>'. '+c.toUpperCase());
+          L.noteUser(sc, st, text); L.learnerTurn(st, text); L.noteCp(sc, st, p, txt); nz(()=>ST13.setCpAfterUser(st, [{p, text:txt}])); nz(()=>SI4Bridge.persist(sc, st));
+          remember(X, text, 'user'); remember(X, txt, 'cp');
+          return {turns:[{speaker:((sc.personas||[])[p]||{}).name, p, text:txt}], end:false} } }
+      /* a bare "why?" in business asks for the reason behind the counterpart's current figure */
+      if((T.to==='BUSINESS_DISCUSSION' || (X.mode==='BUSINESS_DISCUSSION' && T.to!=='CLOSING')) && /^(but |and |so )?(why|why not|how come|why is that|why so (high|low|much|long|short)|what'?s the reason|based on what)\??$/.test(I.t.replace(/[.!]$/,''))){
+        const id = I.iss[0] || X.negotiation.discussed.slice().reverse().find(k=>st.agreed[k]==null) || (sc.issues||[]).map(i=>i.id).find(k=>st.agreed[k]==null && (st.issues[k]||{}).raised);
+        const is = id && L.issueDef(sc, id);
+        if(is && is.why){ const p=is.owner!=null?is.owner:((st.stBy!=null?st.stBy:0)||0); const txt=`Because ${is.why.replace(/\.$/,'')}. That's why ${L.fv(is, st.issues[id].pos)} on ${is.label.replace(/\s*\([^)]*\)/g,'')} is where we are.`;
+          L.noteUser(sc, st, text); L.learnerTurn(st, text); L.noteCp(sc, st, p, txt); nz(()=>ST13.setCpAfterUser(st, [{p, text:txt}])); nz(()=>SI4Bridge.persist(sc, st));
+          remember(X, text, 'user'); X.prev=X.mode; X.mode='BUSINESS_DISCUSSION'; remember(X, txt, 'cp');
+          return {turns:[{speaker:((sc.personas||[])[p]||{}).name, p, text:txt}], end:false} } }
       X.prev = X.mode; X._p=(st.stBy!=null?st.stBy:0)||0; X._pn=((sc.personas||[])[X._p]||{}).name;
       I.iss.forEach(id=>{ if(!X.negotiation.discussed.includes(id) && (I.figs.length || I.types.some(x=>/^NEG_/.test(x)) || I.labels.includes(id))) X.negotiation.discussed.push(id) });
       let mode=T.to, r=null;
       try{
-        if(mode==='SMALL_TALK'){
+        const wv = (mode==='BUSINESS_DISCUSSION' || mode==='CONTRACT_REVIEW') ? waiver(sc, st, X, I) : null;
+        if(wv){ r=wv; L.noteUser(sc, st, text); L.learnerTurn(st, text); L.noteCp(sc, st, wv.turns[0].p, wv.turns[0].text); nz(()=>ST13.setCpAfterUser(st, r.turns)); nz(()=>SI4Bridge.persist(sc, st)) }
+        else if(mode==='SMALL_TALK'){
           /* the Small Talk Engine alone answers; the negotiation core is not consulted */
           L.noteUser(sc, st, text); L.learnerTurn(st, text);
           const m=smallTalk(sc, st, X, text);
@@ -20331,6 +20487,7 @@ var P19 = (function(){
           r=inner.call(this, sc, st, text, o);
         }
       }catch(e){ rec(X.log, {err:'engine '+String(e&&e.stack||e).slice(0,300)}); L.restore(st, S0, false); r=inner.apply(this, arguments); mode=X.mode }
+      if(mode==='SMALL_TALK' || mode==='CONTRACT_REVIEW') nz(()=>SI4Bridge.persist(sc, st)); /* keep the SI4 snapshot stamp in step on turns that do not pass through SI4 (save/reload) */
       /* validation */
       try{
         if(r && r.turns && r.turns.length){
@@ -20338,10 +20495,27 @@ var P19 = (function(){
             const ch=Object.keys(st.agreed||{}).filter(k=>st.agreed[k]!=null && (S0.agreed||{})[k]==null); if(ch.length){ L.restore(st, S0, true); rec(X.log,{held:'agreement outside business'}) } }
           const g = guardAgreement(sc, st, X, I, S0, r); if(g){ r=g; L.noteCp(sc, st, g.turns[0].p, g.turns[0].text) }
           if(mode==='SMALL_TALK') validateSmall(sc, X, r, text);
-          else if(mode==='BUSINESS_DISCUSSION' || mode==='CONTRACT_REVIEW') validateBiz(r);
+          else if(mode==='BUSINESS_DISCUSSION' || mode==='CONTRACT_REVIEW'){ validateBiz(r);
+            /* a business reply must carry the business: a bare "Thanks!" gets the standing term added */
+            const all=r.turns.map(x=>x.text).join(' ');
+            if(mode==='BUSINESS_DISCUSSION' && !DEAL_W.test(all) && !(dealRx(sc)||/$^/).test(all) && !BIZ_Q.test(low(all))){
+              const id = X.negotiation.discussed.slice().reverse().find(k=>st.agreed[k]==null) || (sc.issues||[]).map(i=>i.id).find(k=>st.agreed[k]==null && (st.issues[k]||{}).raised);
+              if(id){ const is=L.issueDef(sc,id); const tu=r.turns[r.turns.length-1]; tu.text = tu.text.trim()+` So, on ${is.label.replace(/\s*\([^)]*\)/g,'')}, we're at ${L.fv(is, st.issues[id].pos)}.` } } }
           if(mode==='CONTRACT_REVIEW' && !X.contract.signed){ const ch=Object.keys(st.agreed||{}).filter(k=>!L.sameV(st.agreed[k], (S0.agreed||{})[k])); if(ch.length){ L.restore(st, S0, true); rec(X.log,{held:'contract changed a term'}) } }
         }
       }catch(e){ rec(X.log, {err:'validate '+String(e&&e.stack||e).slice(0,200)}) }
+      /* continuity: what the counterpart was cut off from saying, natural returns to the deal, a personal goodbye */
+      try{
+        const tu = r && r.turns && r.turns[r.turns.length-1];
+        if(tu && X._unheard && mode==='BUSINESS_DISCUSSION'){ const fig=(X._unheard.match(/\$\s?[\d,.]+\s?(k|million)?|\d+(\.\d+)?\s?%|\bnet ?\d+|\d+\s(days|months|years)/i)||[])[0];
+          if(fig && !low(r.turns.map(x=>x.text).join(' ')).includes(low(fig)) && !I.figs.length && !I.types.some(x=>/^NEG_(ACCEPT|REJECT)/.test(x))) tu.text = tu.text.trim()+' As I was saying, '+X._unheard.replace(/^(so|and|well|look),?\s*/i,'').replace(/^./,c=>c.toLowerCase()) }
+        X._unheard = null;
+        if(tu && mode==='SMALL_TALK' && bizStarted(st, X) && !I.q && I.t.split(' ').length<=6 && /\b(ha(ha)*|nice|great|cool|lovely|sounds (fun|great|nice|good)|that'?s (great|nice|cool|amazing|funny)|wow|true|right|fair enough|good for you|love that)\b/.test(I.t)){
+          const id = X.negotiation.discussed.slice().reverse().find(k=>st.agreed[k]==null) || (sc.issues||[]).map(i=>i.id).find(k=>st.agreed[k]==null && (st.issues[k]||{}).raised);
+          if(id){ const is=L.issueDef(sc,id); tu.text = tu.text.replace(/\s*[^.!?]*\?\s*$/,'').trim()+` Anyway, on ${is.label.replace(/\s*\([^)]*\)/g,'')}, we were at ${L.fv(is, st.issues[id].pos)}.`; mode='BUSINESS_DISCUSSION'; const M=L.U(st); if(M.mode==='aside') M.mode='business' } }
+        if(tu && mode==='CLOSING' && !/\benjoy|good luck\b/i.test(r.turns.map(x=>x.text).join(' '))){ const f=X.relationship.facts.slice().reverse().find(x=>/\b(going to|gonna|will|plan(ning)? to|next (week|weekend)|tomorrow|this (weekend|evening))\b/i.test(x.text) && x.acts.length);
+          if(f) tu.text = tu.text.trim()+` And enjoy the ${f.acts[f.acts.length-1].replace(/^(hiked|ran|cooked|baked|swam)$/,'trip')}!` }
+      }catch(e){ rec(X.log,{err:'continuity '+String(e).slice(0,120)}) }
       /* shared context update */
       try{
         if(mode==='SMALL_TALK' && !bizStarted(st, X)) X.smallN++;
@@ -20349,6 +20523,8 @@ var P19 = (function(){
         if(mode==='SMALL_TALK'){ X.smallQ.push(/\?\s*$/.test(out.trim())); if(X.smallQ.length>10) X.smallQ.shift() }
         sents(out).filter(s=>/\?\s*$/.test(s)).forEach(s=>rec(X.cpQs, normQ(s), 30));
         X.lastRejected = NEGMARK.test(I.t) || I.types.includes('NEG_REJECT') ? I.iss.slice() : [];
+        const rj=X.negotiation.rejected=X.negotiation.rejected||{}; X.lastRejected.forEach(id=>{ if(st.agreed[id]==null) rj[id]=true }); Object.keys(rj).forEach(id=>{ if(st.agreed[id]!=null || (I.figs.some(f=>f.id===id) && !X.lastRejected.includes(id))) delete rj[id] });
+        X.terms = nz(()=>P20.terms(sc, st), null);
         remember(X, text, 'user'); X.mode=mode; remember(X, out, 'cp');
         if(mode!==X.prev) rec(X.tlog, {n:X.n, from:X.prev, to:mode, conf:T.conf, trigger:T.trigger, explicit:T.explicit, evidence:T.evidence}, 40);
         X.transitionStatus = mode==='SMALL_TALK' ? (T.conf>=.4 ? 'CONSIDERING' : 'NOT_READY') : 'DONE';
@@ -20357,6 +20533,7 @@ var P19 = (function(){
         X.activeTopic = I.labels[0] || (X.relationship.activities.slice(-1)[0]) || X.activeTopic;
         X.negotiation.agreed = clone(st.agreed||{}); X.contract.terms = agreedIds(sc, st);
         rec(X.log, {n:X.n, mode, stage:X.stage, T:{conf:T.conf, trig:T.trigger}}, 40);
+        if(typeof window!=='undefined'){ const P=window.PZ_PIPE=window.PZ_PIPE||[]; P.push({n:X.n, asr: asr?asr.raw:null, typed: asr?null:raw0, normalized:text, acts:I.types, figs:I.figs, mode, from:T.from, conf:T.conf, trigger:T.trigger, evidence:T.evidence, cpBefore:cpReg(sc,st), reply:out}); if(P.length>200) P.shift() }
       }catch(e){}
       return r };
   }
