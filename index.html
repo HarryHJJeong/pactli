@@ -19098,7 +19098,8 @@ var P21 = (function(){
     x=x.replace(/\bcut (the|to the|through the|thru the) (case|chase|chairs?|change)\b/gi,'cut to the chase');
     if(/\b(how|what) about (\$|£|€)?\s?\d/i.test(x)) x=x.replace(/\b(how|what) about (?=(\$|£|€)?\s?\d)/i,'we can do ').replace(/\?\s*$/,'.').replace(/^we/,'We');   /* a proposal, not "about = roughly" */
     x=x.replace(/^(ok(ay)?,? |so,? |well,? |alright,? )?(could|can|would|will) you (live with|accept|do|go (with|to)|take|work with) (\$?[\d.,]+\s?(%|k|thousand)?)\s*\??$/i,(...g)=>'We can do '+g[6]+'.');
-    x=x.replace(/^(so,? |well,? )?(we were|we'?re|i was|i'?m) thinking (more like |about |around |closer to )?(\$?[\d.,]+\s?(%|k|thousand)?)/i,(...g)=>'We can do '+g[4]+' ');
+    x=x.replace(/^(so,? |well,? )?(we were|we'?re|i was|i'?m) thinking (more like |about |around |closer to )?(\$?[\d.,]+\s?(%|k|thousand))/i,(...g)=>'We can do '+g[4]+' ');
+    x=x.replace(/\bwhat if we committed\b/i,'what if we commit').replace(/\bwhat if we signed\b/i,'what if we sign');
     x=x.replace(/^(got it,? |ok(ay)?,? |alright,? |so,? )?let'?s say (\$?[\d.,]+\s?(%|k|thousand)?)/i,(...g)=>'We can do '+g[3]+' ');
     x=x.replace(/\s{2,}/g,' ').trim();
     return x || String(t||'') }
@@ -19124,14 +19125,14 @@ var P21 = (function(){
   const GO_ON = /^(sorry|oh sorry|go on|go ahead|please (go on|continue)|carry on|continue|you first|after you|sorry,? (go on|go ahead|continue))\b[^?]{0,25}$/;
   const GO_AHEAD = /^(sure|yes|yeah|yep|ok(ay)?|of course|absolutely|definitely|sounds good|let'?s (do it|go|start|get started)|great|good idea|why not|ready|i'?m ready|alright|all right)\b|\bwhere (do|shall|should|would) (you|we) (want to |like to )?(start|begin)\b|\bwhat'?s (first|on the agenda)\b|\b(you|why don'?t you) (go|start) first\b|\bwhat (should|shall) we (start|begin) with\b/;
   const INVITE = /\b(shall we (get started|start|begin)|let'?s get started|get down to business)\b/i;
-  const CLOSING = /\b(goodbye|bye|see you|talk soon|have a (good|great|nice) (day|evening|weekend|one)|thanks? (you )?(so much )?for (your|the) time|(great|nice|good) (meeting|talking (to|with)) you)\b/;
+  const CLOSING = /\b(goodbye|bye|see you|talk soon|have a (good|great|nice) (day|evening|weekend|one)|thanks? (you )?(so much )?for (your|the) time|(great|nice|good) (meeting|talking (to|with)) you|(it was|it'?s been|was) a pleasure|pleasure (meeting|talking|doing business)|thanks?,? (every(one|body)|all|guys)\b|speak soon|thanks again)\b/;
 
   /* ---- the second person in the room: answers when addressed, and speaks up in character ---- */
   function first(n){ return String(n||'').split(' ')[0] }
   function addressed(sc, t){ const P=sc.personas||[]; let best=-1, at=1e9; for(let i=0;i<P.length;i++){ const f=first(P[i].name).toLowerCase(); const m=f && low(t).match(new RegExp('(^|[^a-z])'+f+'([^a-z]|$)')); if(m && m.index<at){ at=m.index; best=i } } return best }
   function concern(pers){ const b=String(pers.brief||''); const m=b.match(/worr(?:y|ies|ied) (?:that |about )?([^.;]+)/i); return m ? m[1].trim().replace(/\.$/,'') : null }
   function asksAbout(pers){ const b=String(pers.brief||''); const m=b.match(/asks? about ([^.;]+)/i); return m ? m[1].trim().replace(/\.$/,'') : null }
-  const OPINION = /\b(what does \w+ think|what do you say|your opinion|concerns?|worr(y|ies|ied)|any issues|do you agree( with \w+)?|what do you think|your (view|take|thoughts|opinion)|any thoughts|do you agree|how do you see it|what'?s your view|what about you|anything to add|would you agree)\b/;
+  const OPINION = /\b(how do you feel|what'?s your (sense|feeling|gut)|how do you see|what does \w+ think|what do you say|your opinion|concerns?|worr(y|ies|ied)|any issues|do you agree( with \w+)?|what do you think|your (view|take|thoughts|opinion)|any thoughts|do you agree|how do you see it|what'?s your view|what about you|anything to add|would you agree)\b/;
   function voiceOf(sc, st, pi, lt, fis, posTxt){
     const P=sc.personas||[], me=P[pi], lead=P.find((x,i)=>i!==pi)||{}; const c=concern(me), a=asksAbout(me);
     const ally = /ally|support/.test(me.stance||'') || (me.traits && me.traits.warmth>.6);
@@ -19154,6 +19155,7 @@ var P21 = (function(){
       const spoken = typeof window!=='undefined' && window.PZ_ASR && window.PZ_ASR.cleaned===text;
       let t = spoken ? voiceFix(text) : normalize(text);
       const lt = low(t);
+      const smallAns = () => ( /how was (your|the) weekend|good weekend/.test(lt) ? 'Quiet one, thanks — I mostly rested. How about yours?' : /what'?s new|anything new/.test(lt) ? 'Not much, honestly — work, mostly. How about you?' : /weekend|plans/.test(lt) ? 'Nothing big — probably a quiet one. How about you?' : /trip|flight|travel/.test(lt) ? 'Not bad at all, thanks for asking.' : 'Ha, nothing too exciting. How about you?' );
       const p0 = st.lastAIBy!=null ? st.lastAIBy : 0, pn = ((sc.personas||[])[p0]||{}).name;
 
       /* 5. barge-in: "sorry, go on" continues what was not heard */
@@ -19167,10 +19169,10 @@ var P21 = (function(){
 
       if(/\d\s?(%|percent)|\$\s?\d|\b\d+[ -]?(year|month|day)s?\b/.test(lt)) X.biz=true;
       const wasStarted = started(sc, st) || !!X.biz;
-      const PERSONAL = /\b(weekend|family|kids?|son|daughter|wife|husband|partner|trip|holiday|vacation|hobby|hobbies|cook\w*|run(ning)?|race|move|moving|class|home|coffee|lunch|dinner|food|weather|sports?|game|match|movie|music|travel\w*|beach|concert|how are you|how'?s it going|how have you been)\b/;
+      const PERSONAL = /\b(weekend|family|kids?|son|daughter|wife|husband|partner|trip|holiday|vacation|hobby|hobbies|cook\w*|run(ning)?|race|moving house|class|home|coffee|lunch|dinner|food|weather|sports?|game|match|movie|music|travel\w*|beach|concert|how are you|how'?s it going|how have you been)\b/;
       let fixPrefix = '';
       if(/^no,? i said (\$?\d[^,]*?)(,|\.|$)/i.test(t)) t = t.replace(/^no,? i said (\$?[\d.,]+\s?(%|percent|k)?).*$/i,(m,f)=>'We can do '+f+'.');
-      const corr = t.match(/^(no+|nope|nah|sorry)?[,.!]?\s*(i said|i meant|what i said was|i was saying|i mean)[,:]?\s+(.+)$/i);
+      const corr = t.match(/^(no+|nope|nah|sorry)?[,.!]?\s*(i said|i meant|what i said was|i was saying)[,:]?\s+(.+)$/i);
       if(corr && corr[3].split(' ').length>=2 && !/\d/.test(corr[3])){ t = corr[3].replace(/^./,c=>c.toUpperCase()); fixPrefix = 'Ah, sorry — I misheard. '; }
       /* a question to a named person is answered by that person */
       /* a greeting is answered as a greeting */
@@ -19198,14 +19200,14 @@ var P21 = (function(){
       X.spoke=X.spoke||{};
       if(Object.keys(X.spoke).length){ const leadI=fis?(fis.owner||0):0; const qi=(sc.personas||[]).findIndex((pp,i)=>X.spoke[i] && i!==leadI);
         if(qi>=0 && !/\d+\s?%|\$/.test(t)){ const pp=sc.personas[qi]; const cw=low((concern(pp)||'')+' '+(asksAbout(pp)||'')); const ws=cw.split(/[^a-z]+/).filter(w=>w.length>4).concat(/timeline|implementation|rollout/.test(cw)?['live','weeks','months','schedule','deploy','launch','rollout','on time','deadline']:[]);
-          if(!/\?\s*$/.test(t) && ws.some(w=>lt.includes(w.slice(0,6)))){
+          if(!/\?\s*$/.test(t) && /\b(we'?ve|we have|our (team|people|implementation|track record)|track record|experienced|delivered|on time|proven|done (it|this|that|\w+ rollouts?)|we can (start|deliver|begin|go live)|ready to (start|go))\b/.test(lt) && !/\bif you want\b|\bsure,? if\b/.test(lt) && ws.some(w=>lt.includes(w.slice(0,6)))){
             const lead=sc.personas[leadI]; const a=`That's reassuring — that was exactly my concern.`;
             const b= fis&&posTxt ? `Good to hear. Still, on ${label(fis)}, we're at ${posTxt}. Where can you go?` : `Good to hear. That makes this much easier for us.`;
             try{ ST13.inject(st, qi, a, sc); ST13.inject(st, leadI, b, sc) }catch(e){} X.cpRecent.push(a+' '+b); if(X.cpRecent.length>6) X.cpRecent.shift(); delete X.spoke[qi];
             return {turns:[{speaker:pp.name, p:qi, text:a},{speaker:lead.name, p:leadI, text:b}], end:false} } } }
       /* ---- business questions and short replies, read against the meeting so far ---- */
       const lt0 = lt.replace(/^((oh|so|and|but|ok(ay)?|well|good|great|nice|lol|haha|yeah|yep|right|hey|hmm)[,.! ]+)+/,'');
-      const isQ = /\?\s*$/.test(t) || /^(what|why|how|where|when|who|which|can|could|would|will|is|are|do|does|did|have|has)\b/.test(lt0) || /\b(how (was|is|are|were|about you)|what about you|and you\b|did you|do you|have you|are you|were you)\b/.test(lt) || (/[, ]+(you|and you|yourself)[?.!]*$/.test(lt) && lt.split(' ').length<=6);
+      const isQ = /\?\s*$/.test(t) || /^(what|why|how|where|when|who|which|can|could|would|will|is|are|do|does|did|have|has)\b/.test(lt0) || /\b(how (was|is|are|were|about you)|what about you|and you\b|did you|do you|have you|are you|were you|any plans|anything (fun|planned|nice)|help me understand|tell me (why|how|what|more))\b/.test(lt) || (/[, ]+(you|and you|yourself)[?.!]*$/.test(lt) && lt.split(' ').length<=6);
       const issueNamed = (sc.issues||[]).find(i=>{ const w=low(label(i)).replace(/^the /,''); return w && (lt.includes(w) || w.split(' ').filter(x=>x.length>4).some(x=>lt.includes(x))) });
       const lastOpen = X.lastTopic && (sc.issues||[]).find(i=>i.id===X.lastTopic && (st.agreed||{})[i.id]==null && st.issues[i.id] && st.issues[i.id].pos!=null);
       const figIssue = (sc.issues||[]).find(i=>st.issues[i.id] && st.issues[i.id].pos!=null && (st.agreed||{})[i.id]==null && (()=>{ const f=low(fmtVal(i, st.issues[i.id].pos)).replace(/[^0-9.%$]/g,''); return f.length>1 && low(t).replace(/,/g,'').includes(f.replace(/,/g,'')) })());
@@ -19215,38 +19217,77 @@ var P21 = (function(){
       const openL = ()=> (sc.issues||[]).filter(i=>!i.never && (st.agreed||{})[i.id]==null && (st.issues[i.id]||{}).raised).map(i=>`${label(i)} (we're at ${fmtVal(i, st.issues[i.id].pos)})`);
       const tradesTxt = is => { const t_=String(is&&is.trades||''); const a=[]; if(/year|longer|multi/.test(t_)) a.push('a longer commitment'); if(/upfront|prepay|advance/.test(t_)) a.push('payment up front'); if(/scope|phase/.test(t_)) a.push('a smaller scope'); if(/volume|units|order/.test(t_)) a.push('higher volume'); if(/reference|case study|referral/.test(t_)) a.push('a reference or case study'); return a };
       const joinOr = a => a.length<=1 ? (a[0]||'') : a.slice(0,-1).join(', ')+' or '+a[a.length-1];
+      const DOUBT = /^(well,? |hmm,? |honestly,? |but,? )?(i don'?t (really )?(know|see|get|understand|buy|believe)|i'?m not (sure|convinced)|i doubt|that doesn'?t (make sense|add up|seem right)|hard to believe|i find (that|it) hard|i'?m skeptical|not sure (that|about|why|how))\b/;
+      const NEGST = /^(no,? |nah,? )?(i|we) (don'?t|do not|didn'?t|can'?t|won'?t|wouldn'?t)\b/;
+      const stype = DOUBT.test(lt) ? 'doubt' : (isQ && !NEGST.test(lt)) ? 'question' : NEGST.test(lt) ? 'negative' : 'statement';
       const bizish = wasStarted && !(PERSONAL.test(lt) && !issueNamed);
-      if(wasStarted && /summari[sz]e|recap|where (are|do) we stand|where are we\b|where we landed|where (did|have) we (land|landed|end up)|(go|run) (over|through) what we|what we('ve| have)? agreed|sum (it )?up/.test(lt) && !tgt){ const a=agreedL(); return say(a.length ? `So far we agreed ${a.join(' and ')}. I think that covers it.` : `Nothing is agreed yet.`) }
+      if(bizish && tgt && tpos && stype==='doubt'){
+        if(/understand|get (it|that|what you mean)|follow/.test(lt) && !/why|behind|number|price|figure/.test(lt)){ const lastBiz=sents(String(X.cpRecent[X.cpRecent.length-1]||'').replace(/^(sure — what I said was:\s*)+/i,'')).filter(y=>!/^(anyway|ha\b|if i can jump in)/i.test(y)).slice(0,1).join(' ');
+          return say(`Let me put it simply: ${tgt.explain ? String(tgt.explain).replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())+', and ' : ''}we're at ${tpos} on ${label(tgt)}.`) }
+        if(/competitor|cheaper|other (vendor|supplier|quote)|they can deliver/.test(lt)){ const ally=(sc.personas||[]).findIndex((pp,i)=>i!==(tgt.owner||0) && concern(pp)); if(ally>=0){ const a='Honestly, that\'s my worry too.', b=`Still, their price is on the table. We're at ${tpos} on ${label(tgt)} — help me make the case for you.`; try{ ST13.inject(st, ally, a, sc); ST13.inject(st, tgt.owner||0, b, sc) }catch(e){} X.cpRecent.push(a+' '+b); return {turns:[{speaker:sc.personas[ally].name, p:ally, text:a},{speaker:sc.personas[tgt.owner||0].name, p:tgt.owner||0, text:b}], end:false} } }
+        X.doubtN=(X.doubtN||0)+1;
+        const dv=[`That's a fair concern. ${tgt.why ? 'The number comes from this: '+String(tgt.why).replace(/\.$/,'')+'.' : ''} If you see it differently, what would you need to see from us?`,
+                  `I understand you're not convinced. Then tell me — what number would make sense to you on ${label(tgt)}?`,
+                  `Let's look at it from your side, then. If ${tpos} doesn't work, where can you realistically be?`];
+        return say(dv[(X.doubtN-1)%dv.length].replace(/\s+/g,' ')) }
+      if(bizish && tgt && tpos && stype!=='question' && !/\d/.test(lt) && !/\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty)\b/.test(lt)){
+        const vary = a => { X.vary=(X.vary||0)+1; return a[(X.vary-1)%a.length] };
+        const defend = (tgt.defend||[])[(X.vary||0)%Math.max(1,(tgt.defend||[]).length)] || '';
+        /* their own constraints: budget, margins, board, finance */
+        if(/\b(our|my) (margins?|budget|board|finance|cfo|cash ?flow|management|bosses?)\b|growing company|justify (it|this|that)|(budget|money)('s| is) tight|tight budget|can'?t afford/.test(lt))
+          return say(vary([`I understand — budgets are tight on both sides. Help me find a way: what could you do on ${label(tgt)}, or what could you offer in return?`, `That's fair. So what would your finance team sign off on for ${label(tgt)}?`]));
+        /* soft movement without a number */
+        if(/\b(could|can|might|may) (probably )?(move|stretch|flex|budge|come up|come down|go a bit|do a bit)|\bi guess we could\b|wouldn'?t say no|open to (it|that|something)|some room/.test(lt) && !/\?$/.test(t))
+          return say(vary([`Good — how far can you move? Give me a number on ${label(tgt)}.`, `I appreciate that. What number are you thinking?`]));
+        if(/not trying to be difficult|we (want|'d like|would like) (this|it) to work|we (really )?want to (make this work|work with you)|we value (this|the) (relationship|partnership)/.test(lt))
+          return say(`I appreciate that — we want this to work too. So where can you be on ${label(tgt)}?`);
+        /* parking a term */
+        if(/\bpark (that|it|this)|come back to (that|it|this|the \w+)|(set|put) (that|it|this) aside|table (that|it|this)|leave (that|it|the [a-z ]{3,25}|[a-z]+) for (now|later)|leave (that|it|the [a-z ]{3,25}) (aside|out) for now|skip (that|it) for now/.test(lt)){
+          const nxt=(sc.issues||[]).find(i=>i.id!==tgt.id && !i.never && (st.agreed||{})[i.id]==null && st.issues[i.id] && st.issues[i.id].pos!=null);
+          if(nxt){ X.lastTopic=nxt.id; return say(`Fine, we'll come back to ${label(tgt)}. On ${label(nxt)}, we're at ${fmtVal(nxt, st.issues[nxt.id].pos)}. Where are you on that?`) } }
+        /* pushback / objection */
+        if(/non-?starter|deal ?breaker|not (really )?our problem|(market|situation) (here )?is different|doesn'?t work for us|won'?t work for us|that'?s a lot of money|too (risky|much risk)|we can'?t live with|not acceptable|unacceptable|(i|we) don'?t think .* works?/.test(lt))
+          return say(vary([`I hear you. ${defend} What would work for you instead?`, `Understood. Then what can you put on the table for ${label(tgt)}?`]).replace(/\s+/g,' '));
+        /* neutral acknowledgements and vague replies: keep the negotiation moving */
+        if(/^(that'?s interesting|interesting|fair point|good point|i see( your point)?|ok(ay)?,? i see( your point)?|i hear you|kind of|sort of|could be|maybe|hard to say|possibly|not really( what we had in mind)?|hmm+|right|noted|understood|got it|i get (it|that))\b[^?]{0,40}$/.test(lt) || /^[$\w ,.]+,? huh[.!?]*$/.test(lt) || /^(hmm,? )?(\w+ ){0,3}(hundred|thousand|million|percent)[.!?]*$/.test(lt))
+          return say(vary([`So where does that leave you on ${label(tgt)}? We're at ${tpos}.`, `What number could you work with, then?`, `Tell me where you'd need to be on ${label(tgt)}.`]));
+      }
+      /* "what happens if …" is about how the term works */
+      if(bizish && tgt && tpos && stype==='question' && /what happens if|what if (we|you) (sell|don'?t|can'?t|miss)/.test(lt) && tgt.explain)
+        return say(`${String(tgt.explain).replace(/\.$/,'')}. That's how it works at ${tpos}.`);
+      if(wasStarted && /(final )?outcome|summari[sz]e|recap|where (are|do) we stand|where are we\b|where we landed|where (did|have) we (land|landed|end up)|(go|run) (over|through) what we|what we('ve| have)? agreed|sum (it )?up/.test(lt) && !tgt){ const a=agreedL(); return say(a.length ? `So far we agreed ${a.join(' and ')}. I think that covers it.` : `Nothing is agreed yet.`) }
       if(bizish && tgt && tpos){
         /* reason behind the counterpart's number */
-        if(/what'?s behind|what'?s driving|where'?s (that|this|it|the \w+)( \w+)? coming from|(thinking|logic|reasoning|rationale) (behind|for)|justify (that|it|this)|where (does|did) .{0,25}come from|where did you get|why do you need|what'?s the basis|^how come|how did you (get|arrive|come up)|based on what|what'?s (that|it|this) based on|^why\b|why (so|is it|is that|that) (high|much|low|number)|explain (why|the number|that number)|what'?s the (reason|logic|rationale)/.test(lt) && (tgt.why||tgt.explain))
+        if(stype==='question' && /what'?s behind|what'?s driving|where (that|this|it|the \w+|that number|this number) comes? from|what'?s your (reasoning|logic|rationale)|help me understand|where'?s (that|this|it|the \w+)( \w+)? coming from|(thinking|logic|reasoning|rationale) (behind|for)|justify (that|it|this)|where (does|did) .{0,25}come from|where did you get|why do you need|what'?s the basis|^how come|how did you (get|arrive|come up)|based on what|what'?s (that|it|this) based on|^why\b|why (so|is it|is that|that) (high|much|low|number)|explain (why|the number|that number)|what'?s the (reason|logic|rationale)/.test(lt) && (tgt.why||tgt.explain))
           { const said=X.cpRecent.slice(-3).join(' '); const again = tgt.why && said.includes(String(tgt.why).slice(0,25)) && (tgt.defend||[]).length;
             return say(again ? `As I said, ${String(tgt.why).replace(/\.$/,'')}.${(tgt.defend||[]).find(d=>!low(d).includes(low(String(tgt.why)).slice(0,20))) ? ' '+(tgt.defend||[]).find(d=>!low(d).includes(low(String(tgt.why)).slice(0,20))) : ''}` : `${tgt.why ? 'Because '+String(tgt.why).replace(/\.$/,'') : String(tgt.explain).replace(/\.$/,'')}. That's why we're at ${tpos} on ${label(tgt)}.`) }
-        if(/\bis (that|it|\d+%?|this) (standard|normal|typical|the market rate|market|usual)\b|\bis that (really )?(the norm|common)\b/.test(lt) && (tgt.why||tgt.explain)) return say(`It is for us — ${String(tgt.why||tgt.explain).replace(/\.$/,'')}. That's why we're at ${tpos}.`);
+        if(stype==='question' && /\bis (that|it|\d+%?|this) (standard|normal|typical|the market rate|market|usual)\b|\bis that (really )?(the norm|common)\b/.test(lt) && (tgt.why||tgt.explain)) return say(`It is for us — ${String(tgt.why||tgt.explain).replace(/\.$/,'')}. That's why we're at ${tpos}.`);
         /* what a term means */
-        if(/what do you mean by|can you explain|what (is|are) (the |your )?|could you explain|what does .* (mean|include|cover)|what'?s (the|that|this) .{0,20}\bfor\b/.test(lt) && issueNamed && tgt.explain && isQ)
+        if(stype==='question' && /what do you mean by|can you explain|what (is|are) (the |your )?|could you explain|what does .* (mean|include|cover)|what'?s (the|that|this) .{0,20}\bfor\b/.test(lt) && issueNamed && tgt.explain && isQ)
           return say(`${String(tgt.explain).replace(/\.$/,'')}. Right now we're at ${tpos}.`);
         /* "is that final?" / any room? */
-        if(/\b(is|was) (that|this|it) (your |the )?(final|firm|best|last)( number| offer| price| position)?\b|\b(final|firm|your best|take it or leave it)\b\??$/.test(lt) && isQ) return say(`Not necessarily. But to move from ${tpos} on ${label(tgt)}, I need something in return${tradesTxt(tgt).length?' — '+joinOr(tradesTxt(tgt)):''}.`);
+        if(stype==='question' && /\b(is|was) (that|this|it) (your |the )?(final|firm|best|last)( number| offer| price| position)?\b|\b(final|firm|your best|take it or leave it)\b\??$/.test(lt) && isQ) return say(`Not necessarily. But to move from ${tpos} on ${label(tgt)}, I need something in return${tradesTxt(tgt).length?' — '+joinOr(tradesTxt(tgt)):''}.`);
         if(/negotiable|any (room|flexibility)|is there (any )?(room|flexibility)|can you (move|budge|come down|go (lower|higher))|wiggle room/.test(lt)) send = `Is there any flexibility on ${label(tgt)}?`;
         /* what would it take */
-        if(/what would (make (this|it) work|it take|you need|work for you)|what do you need (from us)?|what can we do to/.test(lt)){
+        if(stype==='question' && /what would (make (this|it) work|it take|you need|work for you)|what do you need (from us)?|what can we do to/.test(lt)){
           const tr=tradesTxt(tgt); return say(tr.length ? `Give us something in return — ${joinOr(tr)} — and we can move on ${label(tgt)}. As it stands, we're at ${tpos}.` : `A number we can defend internally. As it stands, we're at ${tpos} on ${label(tgt)}.`) }
         /* clarification: say it again, more simply */
         if(/^(sorry[,.]? )?(sorry\??|pardon( me)?\??|come again\??|excuse me\??)$|^sorry,? what was that|what was that\??$|what do you mean\??$|can you (say|repeat) (that|it)( again)?|say (that|it) again|didn'?t (catch|get) (that|you)|could you repeat/.test(lt)){
           const lastBiz = sents(String(X.cpRecent[X.cpRecent.length-1]||'').replace(/^(sure — what I said was:\s*)+/i,'')).filter(y=>!/^(anyway|ha\b|if i can jump in|right\.?$)/i.test(y)).slice(0,2).join(' ');
           return say(lastBiz ? `Sure — what I said was: ${lastBiz.replace(/^(?!I\b)./,c=>c.toLowerCase())}` : `Sure. On ${label(tgt)}, we're at ${tpos}.`) }
         /* summary */
-        if(/summari[sz]e|recap|where (are|do) we (stand|are)|where are we\b|where (did|have) we (land|landed|end up|ended up)|where we (landed|are)|confirm (where|what) we|what (have|did) we agree|(go|run) (over|through) what we|what we('ve| have)? agreed|sum (it )?up/.test(lt)){ const a=agreedL(), o2=openL();
+        if(/summari[sz]e|recap|where (are|do) we (stand|are)|where are we\b|where (did|have) we (land|landed|end up|ended up)|(final )?outcome|where we (landed|are)|confirm (where|what) we|what (have|did) we agree|(go|run) (over|through) what we|what we('ve| have)? agreed|sum (it )?up/.test(lt)){ const a=agreedL(), o2=openL();
           return say(`So far: ${a.length ? 'we agreed '+joinOr(a).replace(/ or /,' and ') : 'nothing is agreed yet'}${o2.length ? '. Still open: '+o2.join('; ') : ''}.`) }
         /* hesitation / deferral */
         if(/^(let me think( about it)?|i need to think|give me a (sec|second|minute|moment)|hmm+)[.!]*$/.test(lt)) return say(`Of course, take a moment. ${tpos} on ${label(tgt)} is where we are.`);
         if(/i'?m not (so )?sure|not convinced|i have (some )?doubts/.test(lt) && !/\d/.test(lt)) return say(`What's holding you back? If it's ${label(tgt)}, tell me what number you could work with.`);
-        if(/(check|talk|speak|run it|run this) (with|to|by) (my|our) (boss|manager|team|director|cfo|legal|finance( team)?|people)|get back to you/.test(lt)) return say(`Of course. Check internally and let's pick it up — for now, ${tpos} on ${label(tgt)} is where we stand.`);
+        if(/(check|talk|speak|run it|run this|discuss (this|it|that)) (with|to|by) (my |our |the )?(boss|manager|team|director|cfo|legal|finance( team)?|people)|get back to you/.test(lt)) return say(`Of course. Check internally and let's pick it up — for now, ${tpos} on ${label(tgt)} is where we stand.`);
         if(/(that'?s|it'?s|this is) (our|my) (ceiling|limit|max(imum)?|floor|best offer|final offer|walk-?away)|can'?t go (any )?(higher|lower|further)|that'?s as (high|low|far) as (we|i) can go/.test(lt)){ const tr=tradesTxt(tgt);
           return say(`Understood. Then help me close the gap — ${tr.length ? 'with '+joinOr(tr)+', ' : ''}we could look at ${label(tgt)} again. Right now we're at ${tpos}.`) }
+        { const am=lt.match(/\b(are we|so we'?re|we'?re) agreed on (\$?[\d.,]+ ?(%|percent|k)?|\w+)/);
+          if(am && tgt && tpos){ return say(`Not quite yet — we're at ${tpos} on ${label(tgt)}. Can you meet me there?`) } }
         /* rejection without a number */
-        if(/too (high|much|steep|expensive|low)|can'?t (afford|accept|do that)|out of (our|my) budget|no way|way too|(above|more than|higher than|beyond) (what )?(we|i) (expected|budgeted|planned|can)|still a lot|that'?s a lot|asking (a lot|too much|for a lot)|nowhere near|not even close|far apart|too far|can'?t (really )?go (that|so) (far|high|low)|that'?s steep|bit steep|pretty steep/.test(lt) && !/\d/.test(lt)) return say(`I hear you. Then what number can you work with on ${label(tgt)}?`);
+        if(/too (high|much|steep|expensive|low)|can'?t (afford|accept|do that)|out of (our|my) budget|no way|way too|(above|more than|higher than|beyond) (what )?(we|i) (expected|budgeted|planned|can)|still a lot|that'?s a lot|asking (a lot|too much|for a lot)|seems? (like )?(a lot|too much|high|steep)|can'?t do (much|any) more|(not|n'?t) (going to|gonna) work( for us)?|(does|do)n'?t work for us|over what (we|i) (budgeted|planned|expected)|can'?t (really )?(go|move) (much|any) (further|more)|(pretty |quite |very )?aggressive|(higher|more) than (we|i) (hoped|expected|thought|wanted)|can'?t go (beyond|past|over|above|higher than) (that|this|it)|can'?t do (that|it|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|\\d+)|nowhere near|not even close|far apart|too far|can'?t (really )?go (that|so) (far|high|low)|that'?s steep|bit steep|pretty steep/.test(lt) && !/\d/.test(lt)) return say(`I hear you. Then what number can you work with on ${label(tgt)}?`);
         /* a give without a number: "what if we commit to three years?" */
         const give=(lt.match(/\b((two|three|four|five|\d+)[- ]year (contract|commitment|deal|term)|commit (to|for) (two|three|four|five|\d+) years?|longer (contract|term|commitment)|pay(ing)? (up ?front|in advance)|upfront( payment)?|bigger volume|higher volume|a (reference|case study))\b/)||[])[0];
         const giveIsTheTerm = issueNamed && /term|length|duration|period/.test(low(label(issueNamed)));
@@ -19256,10 +19297,17 @@ var P21 = (function(){
         /* topic change to another term */
         if(issueNamed && issueNamed!==fis && (/what about|how about|let'?s (talk|move|go|turn|look) (about|to|on|at)|can we (talk|discuss)|back to|moving on to|next,?/.test(lt) || /^(and|now|ok(ay)?|so)?,? ?(what about )?(the )?[a-z -]{3,30}\??$/.test(lt) && !/\d/.test(lt))){ send = `Let's talk about ${label(issueNamed)}.`; X.lastTopic = issueNamed.id }
         /* a soft yes is never an agreement: ask for it */
-        if(/^(sounds (good|reasonable|fair|fine|ok(ay)?)|that'?s (reasonable|fair|fine)|fair enough|makes sense|ok(ay)?|sure|fine|alright|all right|great|cool|good)[.!]*$/.test(lt)){
+        if(/^(sounds (good|reasonable|fair|fine|ok(ay)?)|that'?s (reasonable|fair|fine)|makes sense|ok(ay)?|sure|fine|alright|all right|great|cool|good|(that )?seems (reasonable|fair|fine|ok(ay)?))[.!]*$/.test(lt)){
           const lastFig = ((X.cpRecent[X.cpRecent.length-1]||'').match(/\$\s?[\d,.]+\s?(k|million)?|\d+(\.\d+)?\s?%|\bnet ?\d+|\d+\s(days|months|years?)/gi)||[]).pop();
           return say(`Good. So can we agree on ${(lastFig||tpos).replace(/[.,]+$/,'')} for ${label(tgt)}?`) }
       }
+      if(wasStarted && tgt && !/\b(accept|agree|deal)\b/.test(lt)){
+        const NW3={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,twenty:20};
+        const m=lt.match(/\b(maybe|perhaps|something like|something in the|around|about|closer to|close to|nearer|hoping for|we'?d go (?:to|up to|down to)|we could go (?:to|up to|down to)|we can go (?:to|up to|down to)|i suppose|i guess|let'?s say|say|we can do|we could do|how about|we'?re thinking|we were thinking|thinking|we'?d rather not go (above|over|below|under)|not (more|higher|above) than|no more than|at most|at least|up to)\s*(\$?\d[\d,.]*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty)\b/);
+        if(m && !/%|\$|percent|thousand|million|k\b/.test(lt.slice(m.index+m[0].length, m.index+m[0].length+10)) || (m && /%|percent/.test(lt))){
+          let n=NW3[m[4]]!=null?NW3[m[4]]:parseFloat(String(m[4]).replace(/[$,]/g,'')); const unit=low(fmtVal(tgt, st.issues[tgt.id].pos));
+          let fig = /%/.test(unit) ? n+'%' : /\$/.test(unit) ? '$'+(n<1000 ? n*1000 : n).toLocaleString('en-US') : null;
+          if(fig) send = `We can do ${fig}.` } }
       /* short replies during business, read against what the counterpart just said */
       if(fis && posTxt && /^(but |and |so )?(why|why not|how come|why is that|why so (high|low|much)|based on what)[?.!]*$/.test(lt) && fis.why)
         return say(`Because ${String(fis.why).replace(/\.$/,'')}. That's why we're at ${posTxt} on ${label(fis)}.`);
@@ -19275,6 +19323,14 @@ var P21 = (function(){
       /* safety net: a business question must never get a small-talk "nothing much" answer */
       if(wasStarted && isQ && !PERSONAL.test(lt)){ const GEN=/\b(nothing worth mentioning|no idea|it depends, honestly|nothing exciting|not something i have a ready answer|nothing much to tell|dumplings|cooking class|my (daughter|son|kids|run|race))\b/i;
         r.turns.forEach(tu=>{ if(GEN.test(tu.text) && tgt && tpos) tu.text = `Good question. On ${label(tgt)}, we're at ${tpos}. What matters most to you here?` }) }
+      try{ if(localStorage.getItem('pactliz_p21dbg')==='1' && r.turns[0]) r.turns[0].text='{'+send+'} '+r.turns[0].text }catch(e){}
+      if(wasStarted && tgt && tpos && !CLOSING.test(lt)){
+        const txt=r.turns.map(x=>x.text).join(' '); const core=txt.replace(/\s*Anyway — on .*$/,'').trim();
+        const weak = !core || /^(okay|ok|right|hmm|ah, i see|i see|understood|good to know|interesting|fair enough|got it|sure|good)[.!,]*\s*(that sounds interesting\.)?$/i.test(core) || /i'?m not sure how that helps|let'?s keep to the agenda|what does that mean for this deal|i'?m not sure i follow|didn'?t quite catch|i'?m not sure i followed|how does that relate/i.test(txt);
+        if(weak){ const neg=/\b(can'?t|cannot|won'?t|not|no|too|never|beyond|higher than|lower than|aggressive|difficult|hard|problem|issue)\b/.test(lt), pos=/\b(could work|works|sounds (good|fair|ok)|good|like (that|it)|open to|happy|fine|great|makes sense)\b/.test(lt);
+          const capQ = /\b(cap|capped|limit) (it|that|this)?\b/.test(lt) && !/\d/.test(lt);
+          const g = capQ ? `What cap did you have in mind?` : stype==='question' ? `Good question. On ${label(tgt)}, we're at ${tpos}. What matters most to you here?` : neg ? `I hear you. Then what can you work with on ${label(tgt)}?` : pos ? `Good. So what would you do on ${label(tgt)}?` : `Understood. So where does that leave you on ${label(tgt)}? We're at ${tpos}.`;
+          r.turns=[{speaker:(r.turns[0]||{}).speaker||pn, p:(r.turns[0]||{}).p!=null?r.turns[0].p:p0, text:g}] } }
       if(dealIn(sc, r.turns.map(x=>x.text).join(' '))) X.biz=true;
       const nowStarted = started(sc, st) || !!X.biz;
       const all = () => r.turns.map(x=>x.text).join(' ');
@@ -19307,17 +19363,22 @@ var P21 = (function(){
           const line = a ? `If I can jump in — how would you handle ${a}?` : `If I can jump in — my concern is that ${c}.`;
           r.turns.push({speaker:pp.name, p:qi, text:line}); X.spoke[qi]=true; try{ ST13.inject(st, qi, line, sc) }catch(e){} } }
       X.spoke=X.spoke||{}; r.turns.forEach(tu=>{ if(tu.p!=null && tu.p!==((sc.issues||[])[0]||{}).owner) X.spoke[tu.p]=true });
+      if(CLOSING.test(lt) && !r.turns.some(tu=>/\b(thank|thanks|talk soon|likewise|take care|pleasure|welcome|bye|good meeting)\b/i.test(tu.text))) r.turns=[{speaker:pn, p:p0, text:'Likewise — thanks for your time. Talk soon.'}];
       r.turns.forEach(tu=>{ tu.text=String(tu.text).replace(/(^|[\s,])i(?=[\s',.!?])/g,'$1I') });
       if(CLOSING.test(lt) && wasStarted && !r.turns.some(tu=>/\b(thank|thanks|talk soon|likewise|take care|pleasure|welcome|bye)\b/i.test(tu.text))) r.turns=[{speaker:pn, p:p0, text:'Likewise — thanks for your time. Talk soon.'}];
       if(CLOSING.test(lt)) r.turns.forEach(tu=>{ const ss=sents(tu.text).filter(y=>!/shall we get back|anyway — on|where can you go|let'?s settle|we'?re at|what can you do|where are you on/i.test(y)); tu.text=(ss.join(' ')||'Thank you too — talk soon.') });
-      const ROUGH=/\b(long (week|day|flight|trip|drive|commute)|jet ?lag\w*|been a long|terrible|awful|exhaust\w*|tired|traffic|sick|ill|stress\w*|rough|tough|hectic|crazy week|jet ?lag|rain\w*|cancel\w*|delay\w*)\b/;
-      if(!wasStarted && ROUGH.test(lt) && !/\b(not (that )?bad|good|great)\b.*\b(though|but)\b/.test(lt.replace(/not bad/,''))) r.turns.forEach(tu=>{ const ss=sents(tu.text); if(ss.length && /^(oh,? )?(glad to hear|that'?s great|great|nice|lovely|good|ah, i see|oh, nice|that sounds great)/i.test(ss[0])) { ss[0]=/traffic/.test(lt)?'Oh no, the traffic around here is brutal.':'Oh no, sounds like a long one.'; tu.text=ss.join(' ') } });
-      { const uw=low(t).replace(/[^a-z ]/g,'').trim(); if(uw.split(' ').length>=4) r.turns.forEach(tu=>{ if(low(tu.text).replace(/[^a-z ]/g,'').includes(uw)) tu.text = isQ ? 'Ha, nothing fancy this week, honestly.' : 'Ah, nice.' }) }
+      const ROUGH=/\b(crazy|insane|swamped|slammed|long (week|day|flight|trip|drive|commute)|jet ?lag\w*|been a long|terrible|awful|exhaust\w*|tired|traffic|sick|ill|stress\w*|rough|tough|hectic|crazy week|jet ?lag|rain\w*|cancel\w*|delay\w*)\b/;
+      if(!wasStarted && ROUGH.test(lt) && !/\b(not (that )?bad|good|great)\b.*\b(though|but)\b/.test(lt.replace(/not bad/,''))) r.turns.forEach(tu=>{ const ss=sents(tu.text); if(ss.length && /^(oh,? )?(glad to hear|that'?s great|great|nice|lovely|good|ah, good|ah, i see|oh, nice|that sounds great)/i.test(ss[0])) { ss[0]=/traffic/.test(lt)?'Oh no, the traffic around here is brutal.':'Oh no, sounds like a long one.'; tu.text=ss.join(' ') } });
+      { const uw=low(t).replace(/[^a-z ]/g,'').trim(); if(uw.split(' ').length>=4 && !CLOSING.test(lt)) r.turns.forEach(tu=>{ if(low(tu.text).replace(/[^a-z ]/g,'').includes(uw)) tu.text = isQ ? (wasStarted && tgt && tpos ? `Good question. On ${label(tgt)}, we're at ${tpos}. What matters most to you here?` : smallAns()) : 'Ah, nice.' }) }
       if(!wasStarted && (/(^|[, ]+)(you|and you|yourself|how about you|what about you)[?.!]*$/.test(lt) || /\bhow (are|about) you( two| both| guys| all)?\b|how'?s your (day|week)/.test(lt)) && !/\bmeet you\b|\bsee you\b/.test(lt) && lt.split(' ').length<=8 && (/how'?s|how are|how was|how have/i.test(X.cpRecent[X.cpRecent.length-1]||'') || /how'?s your (day|week)|how are you/.test(lt)) && r.turns[0]){
-        const ss=sents(r.turns[0].text).filter(y=>!/^(oh,? )?(good, thanks|good to hear|glad to hear|that'?s great to hear|lovely, glad|great|nice)\b/i.test(y));
-        r.turns[0].text = 'Doing well too, thanks' + (/week/i.test(X.cpRecent[X.cpRecent.length-1]||'') ? ' — busy, but good.' : '.') + (ss.length?' '+ss.join(' '):'') }
+        const ss=sents(r.turns[0].text).filter(y=>!/not sure i have an answer|^(oh,? )?(good, thanks|good to hear|glad to hear|that'?s great to hear|lovely, glad|great|nice)\b/i.test(y));
+        const sym = /tired|long week|exhausted|rough|stress/.test(lt) ? 'Oh no — I hope you get some rest. ' : '';
+        if(sym) ss.splice(0, ss.length, ...ss.filter(y=>!/rest soon|one of those weeks/i.test(y)));
+        r.turns[0].text = sym + 'Doing well, thanks' + (/week/i.test(X.cpRecent[X.cpRecent.length-1]||'') ? ' — busy, but good.' : '.') + (ss.length?' '+ss.join(' '):'') }
+      if(!wasStarted && isQ && r.turns[0] && ((r.turns[0].text.split(' ').length<=4 && !/\bI\b/.test(r.turns[0].text)) || (/what'?s new|anything new/.test(lt) && !/\bI\b/.test(r.turns[0].text))))
+        r.turns[0].text = smallAns();
       /* sympathy only when something was actually bad: "not much, I just chill at home" is not bad news */
-      const BAD=/\b(long (week|day|flight|trip|drive|commute)|jet ?lag\w*|sick|ill|bad|tired|exhaust\w*|stress\w*|terrible|awful|rain\w*|lost|cancel\w*|broke|sad|worried|hurt|injur\w*|delay\w*|traffic|jet ?lag|hectic|rough|tough|hard|busy)\b/;
+      const BAD=/\b(crazy|insane|swamped|slammed|long (week|day|flight|trip|drive|commute)|jet ?lag\w*|sick|ill|bad|tired|exhaust\w*|stress\w*|terrible|awful|rain\w*|lost|cancel\w*|broke|sad|worried|hurt|injur\w*|delay\w*|traffic|jet ?lag|hectic|rough|tough|hard|busy)\b/;
       if(!BAD.test(low(t))) r.turns.forEach(tu=>{ const ss=sents(tu.text); const k=ss.filter(y=>!/^(oh dear|oh no|oof|ouch|sorry to hear|that'?s a shame|that doesn'?t sound (fun|great|good))\b/i.test(y)); if(k.length!==ss.length) tu.text=((/\b(home|relax|chill|quiet|rest|nothing much|not much)\b/.test(low(t)) ? 'Sounds relaxing. ' : 'Nice. ')+k.join(' ')).trim() });
       if(fixPrefix && r.turns[0]) r.turns[0].text = fixPrefix + r.turns[0].text.replace(/^(oh dear|oh no|ah)[,.!]?\s*(that doesn'?t sound fun\.?)?\s*/i,'');
       if(issueNamed) X.lastTopic = issueNamed.id; else { const said=low(t+' '+all()); let best=null, at=-1; (sc.issues||[]).forEach(i=>{ const w=low(label(i)).replace(/^the /,''); const k=said.lastIndexOf(w); if(w && k>at && k<low(t).length+40){ at=k; best=i.id } }); if(best) X.lastTopic=best }
