@@ -3633,13 +3633,13 @@ function testVoice(){
      restart them while the mic is on, and merge each session's final text with overlap removal.
    · 'no-speech' / 'aborted' restarts are throttled so the mic never flickers in a loop.        */
 const IS_MOBILE_UA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-let recInterim='', rec=null, recOn=false, recStart=0, sendOnEnd=false, recCommitted='', recSession='', recRestarts=0, recFinTimer=null, recDone=true;
+let rec=null, recOn=false, recStart=0, sendOnEnd=false, recCommitted='', recSession='', recRestarts=0, recFinTimer=null, recDone=true;
 function mergeSpeech(a,b){
   a=(a||'').trim(); b=(b||'').trim();
   if(!a) return b; if(!b) return a;
   const A=a.toLowerCase(), B=b.toLowerCase();
   if(B.startsWith(A)) return b;            // new chunk already contains the old one
-  if(A.endsWith(B) || (B.split(/\s+/).length>=3 && A.includes(B))) return a;
+  if(A.endsWith(B) || A.includes(B)) return a;
   const aw=a.split(/\s+/), bw=b.split(/\s+/);  // remove word overlap: "...how are" + "are you" → "...how are you"
   for(let k=Math.min(aw.length,bw.length,8);k>0;k--){
     if(aw.slice(-k).join(' ').toLowerCase()===bw.slice(0,k).join(' ').toLowerCase()) return aw.concat(bw.slice(k)).join(' ');
@@ -3672,7 +3672,7 @@ function initRec(){
   if(!SR) return null;
   const r = new SR();
   r.lang = settings.lang; r.interimResults = true; r.maxAlternatives = 3;
-  r.continuous = true; /* P21: phones too; restarting between phrases lost the first words */
+  r.continuous = !IS_MOBILE_UA;
   r.onresult = e=>{
     let fin='', interim='';
     for(let i=0;i<e.results.length;i++){
@@ -3682,7 +3682,6 @@ function initRec(){
     }
     recSession = fin.trim();
     recRestarts = 0;
-    recInterim = interim.trim();
     const live = mergeSpeech(mergeSpeech(recCommitted, recSession), interim.trim());
     $('interim').textContent = dedupeWords(live);
   };
@@ -3693,7 +3692,7 @@ function initRec(){
     // 'no-speech' and 'aborted' are handled by onend
   };
   r.onend = ()=>{
-    recCommitted = mergeSpeech(mergeSpeech(recCommitted, recSession), recInterim); recSession=''; recInterim='';
+    recCommitted = mergeSpeech(recCommitted, recSession); recSession='';
     if(recOn){
       recRestarts++;
       if(recRestarts>6){ stopMic(true); return }           // nothing heard for a long time → finish
@@ -3706,7 +3705,6 @@ function initRec(){
 }
 function finishSpeech(){
   if(recDone) return; recDone=true; clearTimeout(recFinTimer);
-  if(recInterim){ recCommitted = mergeSpeech(mergeSpeech(recCommitted, recSession), recInterim); recInterim='' }
   const text = cleanSpeech(recCommitted); try{ window.PZ_ASR={raw:recCommitted, cleaned:text} }catch(e){} const dur=(Date.now()-recStart)/1000;
   recCommitted=''; recSession=''; $('interim').textContent='';
   if(!sendOnEnd || !S || S.ended) return;
@@ -3720,7 +3718,7 @@ function startMic(){
   if(S.speakingNow) bargeIn();
   if(!rec){ toast('Voice input needs Chrome or Edge (or Safari on iPhone). You can type instead.',3800); return }
   speechSynthesis.cancel(); S.skip=true;
-  recCommitted=''; recSession=''; recInterim=''; recRestarts=0; recOn=true; try{ if(typeof P21!=='undefined') P21.bias(rec, S) }catch(e){} recDone=false; recStart=Date.now(); sendOnEnd=false;
+  recCommitted=''; recSession=''; recRestarts=0; recOn=true; recDone=false; recStart=Date.now(); sendOnEnd=false;
   try{ rec.lang=settings.lang; rec.start() }catch(e){ try{ rec.abort() }catch(_){} setTimeout(()=>{ try{ rec.start() }catch(_){} },250) }
   $('mic').classList.add('live'); setTile('you','speaking'); setStatus('Listening… tap again when you finish');
 }
@@ -19092,14 +19090,14 @@ var P21 = (function(){
     let x=String(t||'');
     x=x.replace(/\bu\b/gi,'you').replace(/\bur\b/gi,'your').replace(/\bwanna\b/gi,'want to').replace(/\bgonna\b/gi,'going to').replace(/\bgotta\b/gi,'got to').replace(/\bya\b/gi,'you').replace(/\b(pls|plz)\b/gi,'please').replace(/\b(thx|thnx)\b/gi,'thanks').replace(/\br\b(?= (you|we|they)\b)/gi,'are');
     x=x.replace(/\b(um+|uh+|erm|er)\b[,]?\s*/gi,'').replace(/\b(\w+)( \1\b)+/gi,'$1');
-    x=x.replace(/\bcut (the|to the) (case|chairs?|change)\b/gi,'cut to the chase');
+    x=x.replace(/\bcut (the|to the|through the|thru the) (case|chase|chairs?|change)\b/gi,'cut to the chase');
     if(/\b(how|what) about (\$|£|€)?\s?\d/i.test(x)) x=x.replace(/\b(how|what) about (?=(\$|£|€)?\s?\d)/i,'we can do ').replace(/\?\s*$/,'.').replace(/^we/,'We');   /* a proposal, not "about = roughly" */
     x=x.replace(/\s{2,}/g,' ').trim();
     return x || String(t||'') }
   /* spoken: "we'll just chilling at home how about you" → "Well, just chilling at home. How about you?" */
   function voiceFix(t){
     let x=normalize(t);
-    x=x.replace(/^we'?ll,? (just|i|you|it|that|actually)\b/i,(m,a)=>'Well, '+a);
+    x=x.replace(/^we'?ll,? just (\w+ing)\b/i,(m,a)=>'Well, just '+a);
     x=x.replace(/([a-z])\s+(how|what) about you\??$/i,(m,a,w)=>a+'. '+w.charAt(0).toUpperCase()+w.slice(1)+' about you?');
     return x }
 
@@ -19154,6 +19152,9 @@ var P21 = (function(){
 
       if(/\d\s?(%|percent)|\$\s?\d|\b\d+[ -]?(year|month|day)s?\b|\bget (down )?to business\b|\bcut to the chase\b/.test(lt)) X.biz=true;
       const wasStarted = started(sc, st) || !!X.biz;
+      let fixPrefix = '';
+      const corr = t.match(/^(no+|nope|nah|sorry)?[,.!]?\s*(i said|i meant|what i said was|i was saying|i mean)[,:]?\s+(.+)$/i);
+      if(corr && corr[3].split(' ').length>=2){ t = corr[3].replace(/^./,c=>c.toUpperCase()); fixPrefix = 'Ah, sorry — I misheard. '; }
       /* a question to a named person is answered by that person */
       /* a greeting is answered as a greeting */
       if(!wasStarted && /^((hi|hello|hey|good (morning|afternoon|evening))[ ,]*(\w+)?[ ,.!]*(and |hi |hello )?(\w+)?[.!]?\s*)+$/i.test(t.trim()) && t.split(' ').length<=6 && !X.greeted){ X.greeted=true;
@@ -19224,15 +19225,19 @@ var P21 = (function(){
           r.turns.push({speaker:pp.name, p:qi, text:line}); X.spoke[qi]=true; try{ ST13.inject(st, qi, line, sc) }catch(e){} } }
       X.spoke=X.spoke||{}; r.turns.forEach(tu=>{ if(tu.p!=null && tu.p!==((sc.issues||[])[0]||{}).owner) X.spoke[tu.p]=true });
       r.turns.forEach(tu=>{ tu.text=String(tu.text).replace(/(^|[\s,])i(?=[\s',.!?])/g,'$1I') });
+      /* sympathy only when something was actually bad: "not much, I just chill at home" is not bad news */
+      const BAD=/\b(sick|ill|bad|tired|exhaust\w*|stress\w*|terrible|awful|rain\w*|lost|cancel\w*|broke|sad|worried|hurt|injur\w*|delay\w*|traffic|jet ?lag|hectic|rough|tough|hard|busy)\b/;
+      if(!BAD.test(low(t))) r.turns.forEach(tu=>{ const ss=sents(tu.text); const k=ss.filter(y=>!/^(oh dear|oh no|oof|ouch|sorry to hear|that'?s a shame|that doesn'?t sound (fun|great|good))\b/i.test(y)); if(k.length!==ss.length) tu.text=((/\b(home|relax|chill|quiet|rest|nothing much|not much)\b/.test(low(t)) ? 'Sounds relaxing. ' : 'Nice. ')+k.join(' ')).trim() });
+      if(fixPrefix && r.turns[0]) r.turns[0].text = fixPrefix + r.turns[0].text.replace(/^(oh dear|oh no|ah)[,.!]?\s*(that doesn'?t sound fun\.?)?\s*/i,'');
       X.cpRecent.push(all()); if(X.cpRecent.length>6) X.cpRecent.shift();
       return r };
   }
   /* recogniser hints: the meeting's own words (Chrome's contextual phrases, where the browser supports them) */
-  function bias(r, S_){ if(!r || !S_ || !S_.sc) return; const sc=S_.sc;
+  function bias_unused(r, S_){ if(!r || !S_ || !S_.sc) return; const sc=S_.sc;
     const words=[].concat((sc.issues||[]).map(i=>label(i).replace(/^the /,'')), (sc.personas||[]).map(p=>first(p.name)), ['discount','percent','contract','proposal','two-year contract','implementation','timeline','deal','agreed','get down to business','cut to the chase','how about you']);
     try{ if(typeof SpeechRecognitionPhrase!=='undefined' && 'phrases' in r) r.phrases=[...new Set(words)].slice(0,40).map(w=>new SpeechRecognitionPhrase(w, 3.0)) }catch(e){}
     try{ if(typeof SpeechGrammarList!=='undefined' || typeof webkitSpeechGrammarList!=='undefined'){ const G=new (window.SpeechGrammarList||window.webkitSpeechGrammarList)(); G.addFromString('#JSGF V1.0; grammar m; public <w> = '+[...new Set(words)].map(w=>w.toLowerCase().replace(/[^a-z ]/g,'')).join(' | ')+' ;', 1); r.grammars=G } }catch(e){} }
-  return {on, wrap, normalize, voiceFix, bias};
+  return {on, wrap, normalize, voiceFix};
 })();
 if(typeof engineReply==='function') engineReply = P21.wrap(engineReply);
 
