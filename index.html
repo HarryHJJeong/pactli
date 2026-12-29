@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pz-build" content="P26 · 2026-12-29">
+<meta name="pz-build" content="P27, 2026-12-30">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2045,6 +2045,157 @@ html.mob #room .msg{max-width:88%}html.mob #room .msg.me{margin-left:auto}
 #cards .card .tag{background:rgba(255,255,255,.17);color:#fff}
 #cards .card:nth-child(4n+3) .tag,#cards .card:nth-child(4n+4) .tag{background:rgba(10,63,75,.13)}
 #cards .card:nth-child(4n+2){background:#1a7189}#room .tile{background:#1a7189}
+/* P27: Deal File (whole app) + Big Talk (meeting room) */
+.hero:after,.cp-hero:after{display:none!important}
+/* ---- PC: menu on top ---- */
+html.shell:not(.mob) body{padding-left:0;padding-top:76px}
+html.shell:not(.mob) #sidebar{flex-direction:row;align-items:center;right:0;bottom:auto;width:auto;height:76px;padding:0 max(28px,calc((100vw - 1240px)/2));overflow:visible;background:var(--bg);color:var(--night);gap:26px}
+html.shell:not(.mob) #sidebar .logo{color:var(--night);font-size:30px;padding:0}
+#sidebar .logo i{color:var(--citrus)}
+html.shell:not(.mob) #sidebar :is(.sublogo,.nav-group,#sideRole){display:none}
+html.shell:not(.mob) #sideNav{display:flex;gap:4px}
+html.shell:not(.mob) #sidebar .ni{width:auto;color:var(--night);font-size:15.5px;font-weight:650;padding:11px 15px;margin:0;border-radius:99px;min-height:44px}
+html.shell:not(.mob) #sidebar .ni .ico{display:none}
+html.shell:not(.mob) #sidebar .ni:hover{background:#d9e9ed;color:var(--night)}
+html.shell:not(.mob) #sidebar .ni.active{background:var(--teal);color:#fff}
+html.shell:not(.mob) #sidebar .sidebar-foot{margin:0 0 0 auto;border:0;padding:0;display:flex;align-items:center;gap:10px;color:var(--night)}
+html.shell:not(.mob) #sidebar .sidebar-foot strong{color:var(--night);margin:0;white-space:nowrap}
+html.shell:not(.mob) #sidebar .sbtns{margin:0;flex-wrap:nowrap}
+html.shell:not(.mob) #sidebar .sbtns button,html.shell:not(.mob) #sideSync{color:var(--night)!important;border:1px solid #b9d3da;background:transparent;border-radius:99px;padding:9px 13px;font-size:13px;white-space:nowrap;width:auto;margin:0}
+@media (max-width:1180px){html.shell:not(.mob) #sideSync span,html.shell:not(.mob) #sideName{display:none}}
+@media (max-width:980px){html.shell:not(.mob) #sidebar{gap:10px}html.shell:not(.mob) #sidebar .ni{padding:11px 10px;font-size:14px}}
+/* ---- home: open a file ---- */
+.dfhome{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:56px;align-items:start;padding:30px 0 60px}
+.dfleft{position:sticky;top:110px}
+.dfleft h1{font-size:clamp(56px,6.6vw,92px);font-weight:800;letter-spacing:-.06em;line-height:.94;color:var(--night)}
+.dfleft>p{font-size:19px;line-height:1.5;color:#2b4d57;margin:22px 0 26px;max-width:24em}
+.dfleft .scsel{width:100%;margin-top:12px;min-height:50px;border-radius:14px}
+.dfleft .cp-banner{background:var(--teal);border:0;border-radius:4px 22px 22px 22px;color:#fff;display:block;padding:24px;margin:34px 0 0;position:relative}
+.dfleft .cp-banner:before{content:"Campaign";position:absolute;left:0;bottom:100%;background:var(--teal);color:var(--lemon);font-weight:700;font-size:14px;padding:9px 20px 7px;border-radius:14px 14px 0 0}
+.dfleft .cp-banner .eyebrow{display:none}.dfleft .cp-banner b{color:#fff;font-size:21px}.dfleft .cp-banner small{color:#d8eaee;font-size:15px;display:block;margin:6px 0 18px}
+#cards.grid{display:block;padding:0;margin:0}
+.fold{position:relative;display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:var(--night);font:inherit;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.fold+.fold{margin-top:-30px}
+.fold .tab{display:block;width:max-content;max-width:60%;font-weight:700;font-size:14.5px;padding:11px 26px 9px;border-radius:16px 16px 0 0;margin-left:var(--tx);background:var(--fc);color:var(--ft)}
+.fold .bd{display:flex;gap:20px;align-items:flex-start;background:var(--fc);color:var(--ft);border-radius:22px;padding:22px 28px 56px;box-shadow:0 -5px 18px rgba(10,63,75,.13)}
+.fold:first-child .bd{border-top-left-radius:0}
+.fold h3{font-size:29px;font-weight:800;letter-spacing:-.045em;line-height:1.1;margin:0;color:var(--fh)}
+.fold p{font-size:16px;line-height:1.45;margin:7px 0 0;color:var(--ft);max-width:36em}
+.fold .ppl{margin-left:auto;flex:none;font-size:14.5px;font-weight:600;text-align:right;line-height:1.5;padding-top:5px}
+.fold:nth-child(4n+1){--fc:#0F5C6D;--ft:#fff;--fh:#F2D24B}.fold:nth-child(4n+2){--fc:#1a7189;--ft:#fff;--fh:#fff}
+.fold:nth-child(4n+3){--fc:#F2D24B;--ft:#0A3F4B;--fh:#0A3F4B}.fold:nth-child(4n+4){--fc:#F39A1E;--ft:#0A3F4B;--fh:#0A3F4B}
+.fold:not(:last-child):hover,.fold:not(:last-child):focus-visible{transform:translateY(-16px)}
+.fold:focus-visible{outline:3px solid var(--night);outline-offset:4px;border-radius:22px}
+.fold .fdel{position:absolute;right:14px;top:4px;width:40px;height:36px;background:none;border:0;font-size:22px;color:var(--night);cursor:pointer}
+#home .drop{margin-top:34px;margin-bottom:0}
+html.mob .dfhome{display:block;padding:6px 0 20px}html.mob .dfleft{position:static;margin-bottom:30px}
+html.mob .dfleft h1{font-size:58px}html.mob .dfleft>p{font-size:17px;margin:16px 0 20px}html.mob .dfleft .cp-banner{margin-top:56px}
+html.mob .fold .bd{padding:18px 20px 52px}html.mob .fold h3{font-size:24px}html.mob .fold .ppl{display:none}html.mob .fold p{font-size:15.5px}html.mob .fold .tab{margin-left:calc(var(--tx)*.55)}
+/* ---- other screens as files ---- */
+.hero.cp-hero,#campaign .hero{border-radius:28px;background:var(--teal)}
+.section-h h2{font-size:34px;letter-spacing:-.05em}
+html.mob .section-h h2{font-size:28px}
+#setup .setup{padding-top:46px}
+#setup .setup>.pane{border:0;border-radius:0 26px 26px 26px;position:relative;box-shadow:0 14px 40px rgba(10,63,75,.1)}
+#setup .setup>.pane:first-child:before{content:"Meeting file";position:absolute;left:0;bottom:calc(100% - 1px);background:#fff;color:var(--teal);font-weight:700;font-size:15px;padding:12px 26px 9px;border-radius:16px 16px 0 0}
+#setup .pane .brief{border-left:0;border-radius:14px}
+#setup h1{font-size:clamp(34px,4vw,50px);letter-spacing:-.055em}
+.login-form{border-radius:26px}
+#landing .lp-paper{border-radius:8px}
+/* ---- meeting room: big talk ---- */
+#room{background:var(--teal);color:#fff}
+#room .rbar{background:var(--teal);padding:20px 48px 8px;gap:18px}
+#room .rbar .rec,#room .rbar .t small{display:none}
+#room .rbar .t b{color:#fff;font-size:23px;letter-spacing:-.04em}
+#room .rbar .timer{font-size:17px;font-weight:650;color:#fff}
+#room .rbar .btn.danger{background:var(--lemon);border-color:var(--lemon);color:var(--night);border-radius:99px;padding:12px 22px;font-weight:700}
+#room .tprog{background:rgba(255,255,255,.18);height:3px;margin:6px 48px 0;border-radius:3px;flex:none}
+#room .rbody,#room .rbody.bopen{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#room .stage{display:contents}
+#btTools{order:1;display:flex;align-items:center;gap:10px;padding:14px 48px 0;flex:none}
+#room .tiles{display:flex;gap:8px;padding:0;margin:0;max-width:none;width:auto;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#room .tile,#room .tile:nth-child(n):not(.you){flex:none;display:flex;flex-direction:row;align-items:center;gap:9px;aspect-ratio:auto;padding:5px 16px 5px 5px;border:0;border-radius:99px;background:rgba(255,255,255,.13);box-shadow:none;min-height:44px;transition:background .2s}
+#room .tile .av,#room .tile:nth-child(n):not(.you) .av{width:34px;height:34px;font-size:12.5px;border-radius:50%;background:rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:none}
+#room .tile .nm,#room .tile:nth-child(n):not(.you) .nm{color:#fff;font-size:14.5px;max-width:none}
+#room .tile :is(.rl,.wave),#room .tile.you{display:none}
+#room .tile.speaking{background:var(--lemon)!important;box-shadow:none}
+#room .tile.speaking .nm{color:var(--night)!important}#room .tile.speaking .av{background:var(--night)!important;color:var(--lemon)!important}
+.btt{flex:none;min-height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.13);color:#fff;font:650 14.5px var(--sans);padding:0 17px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btt:hover{background:rgba(255,255,255,.24)}.btt.on{background:#fff;color:var(--night)}
+.btt i{font-style:normal;background:var(--lemon);color:var(--night);border-radius:99px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px;font-weight:800;padding:0 6px}.btt i:empty{display:none}
+#room .tour-q{min-width:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;border:0}
+#btSay{order:2;flex:1;min-height:0;padding:26px 48px 20px;display:flex;flex-direction:column;overflow:hidden}
+#btWho{color:var(--lemon);font-size:20px;font-weight:700;margin-bottom:10px;flex:none}#btWho small{font-size:16px;font-weight:500;color:#cfe3e8;margin-left:8px}
+#btPrev{color:#cfe3e8;font-size:18px;line-height:1.4;margin-bottom:14px;flex:none;max-width:56em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#btPrev:empty{display:none}#btPrev b{color:#fff}
+#btMain{flex:1;min-height:0;overflow-y:auto;font-weight:800;letter-spacing:-.05em;line-height:1.07;font-size:84px;scrollbar-width:none;text-wrap:pretty}
+#btMain b.num{color:var(--lemon);background:none;padding:0}#btMain.wait{opacity:.45}
+#btMain.in{animation:btIn .32s cubic-bezier(.2,.8,.2,1)}@keyframes btIn{from{transform:translateY(16px);opacity:.2}}
+#btDeal{align-self:flex-start;flex:none;margin-top:12px;border:0;background:rgba(255,255,255,.13);color:#fff;border-radius:14px;padding:11px 17px;font:600 15.5px var(--sans);cursor:pointer;text-align:left;min-height:44px}#btDeal b{color:var(--lemon)}#btDeal[hidden]{display:none}
+#room .ctrl{order:4;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"you btn" "type btn";column-gap:48px;row-gap:16px;align-items:center;background:var(--lemon);color:var(--night);border:0;border-radius:44px 44px 0 0;padding:28px 48px calc(26px + env(safe-area-inset-bottom));max-width:none;width:100%;margin:0}
+#btYou{grid-area:you;min-width:0;align-self:start}#btYou label{display:block;font-size:16px;font-weight:700;margin-bottom:6px;color:var(--night);letter-spacing:0;text-transform:none}
+#btYouT{font-size:32px;line-height:1.2;font-weight:700;letter-spacing:-.04em;max-height:3.6em;overflow-y:auto;min-height:1.2em}#btYouT b.num{background:none;color:inherit;padding:0}
+#btYouT.live{opacity:.72}
+#room .ctrl .interim{display:none!important}
+#room .ctrl .status{display:block;font-size:15px;font-weight:600;color:var(--night);margin-top:8px;letter-spacing:0;text-align:left}
+#room .ctrl .cbtns{grid-area:btn;display:flex;gap:16px;align-items:center}#room #bBtn2{display:none}
+#room .ctrl .mic{width:118px;height:118px;background:var(--citrus);color:var(--night);order:3;box-shadow:0 10px 26px rgba(168,92,0,.35)}#room .ctrl .mic svg{width:48px;height:48px}
+#room .ctrl .mic:disabled{opacity:.55;box-shadow:none}
+#room .ctrl .mic.live{background:var(--night);color:var(--lemon);animation:btp 1.5s infinite}@keyframes btp{0%{box-shadow:0 0 0 0 rgba(10,63,75,.5)}70%,100%{box-shadow:0 0 0 24px rgba(10,63,75,0)}}
+#room .ctrl .round{width:50px;height:50px;background:rgba(10,63,75,.1);border:0;color:var(--night)}
+#room .ctrl .typebox{grid-area:type;max-width:680px;width:100%;margin:0}
+#room .ctrl .typebox input{background:rgba(255,255,255,.72);border:0;color:var(--night);border-radius:99px;font-size:16px;padding:14px 22px}#room .ctrl .typebox input::placeholder{color:#3d616b}
+#room .ctrl .typebox .btn{border-radius:99px;background:var(--night);border:0;color:#fff}
+/* sheets */
+#room .side,#room .bpanel,#btPaper{display:none!important}
+#room .rbody[data-sheet=feed] .side,#room .rbody[data-sheet=brief] .bpanel,#room .rbody[data-sheet=paper] #btPaper{display:flex!important;flex-direction:column;position:absolute;z-index:6;right:28px;top:70px;bottom:calc(var(--ctrlH,220px) + 18px);left:auto;width:min(470px,calc(100% - 56px));height:auto;max-height:none;background:#fff;color:var(--ink);border:0;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(4,30,37,.4);animation:btIn .25s;order:0;transform:none;padding:0}
+#room .rbody[data-sheet=brief] .bpanel{padding:20px;overflow:auto}#room .bgrab{display:none}
+#btPaper{overflow:auto!important;background:#dfecef!important;padding:22px!important}
+#room .side .feed{padding:18px!important}#room .side .tabs{display:flex!important;background:#fff}#room .side,#room .side .feed{background:#eef6f8}
+#room .side .msg{max-width:88%}#room .side .msg.me{margin-left:auto}
+@media (min-width:900px){html:not(.mob) #room .rbody[data-sheet]:not([data-sheet=""]) #btSay{padding-right:540px}}
+/* paper */
+.dpaper{background:#fff;color:var(--night);border-radius:6px;padding:28px 26px;box-shadow:0 10px 30px rgba(10,63,75,.14);text-align:left}
+.dpaper h4{font-size:25px;font-weight:800;letter-spacing:-.045em;margin:0 0 4px}.dpaper .ps{font-size:14.5px;color:#41626c;margin:0 0 16px;line-height:1.45}
+.dpaper dl{margin:0}.dpaper .r{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid #d5e4e8;padding:13px 0;font-size:15.5px}
+.dpaper dt{font-weight:700;flex:0 1 46%}.dpaper dd{margin:0;text-align:right;color:#4a6a73;line-height:1.35}
+.dpaper .r.ok dd{background:var(--teal);color:#fff;font-weight:700;border-radius:8px;padding:6px 12px}.dpaper .r.talk dd{background:var(--lemon);color:var(--night);font-weight:700;border-radius:8px;padding:6px 12px}
+.dpaper .r.note{display:block}.dpaper .r.note dd{text-align:left;color:var(--night)}
+.dpaper .sg{border-top:2px solid var(--night);margin-top:34px;padding-top:9px;font-size:14px;color:#41626c;width:62%}.dpaper .sg b{color:var(--night)}.dpaper .sg img{display:block;height:54px;margin-top:-72px;margin-bottom:12px}
+#signM .pane{max-width:520px;width:100%;background:#dfecef;border:0;border-radius:28px;padding:24px;max-height:92dvh;overflow:auto}
+#signM canvas{display:block;width:100%;height:120px;background:#fff;border-radius:14px;touch-action:none;cursor:crosshair}
+#signM .lb{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin:18px 2px 8px;color:var(--night)}#signM .lb button{background:none;border:0;color:var(--teal);font:600 15px var(--sans);min-height:44px;cursor:pointer}
+#signM .go{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}#signM .go .btn{border-radius:99px;min-height:50px;flex:1 1 auto;justify-content:center}
+#repBody>.dpaper{max-width:640px;margin:0 0 28px}
+/* phone room */
+html.mob #room .rbar{padding:14px 20px 4px;gap:12px}html.mob #room .rbar .t b{font-size:18px}html.mob #room .rbar .timer{font-size:15px}html.mob #room .rbar .timer small{display:none}html.mob #room .rbar .btn.danger{padding:10px 16px;font-size:14px;min-height:44px}
+html.mob #room .tprog{margin:6px 20px 0}
+html.mob #btTools{padding:10px 20px 0;gap:7px;overflow-x:auto;scrollbar-width:none}html.mob #room .tiles{flex:none;overflow:visible}html.mob .btt{padding:0 14px;font-size:14px}
+html.mob #btSay{padding:18px 20px 12px}html.mob #btWho{font-size:17px;margin-bottom:6px}html.mob #btWho small{display:none}html.mob #btPrev{font-size:15px;margin-bottom:8px}
+html.mob #btMain{line-height:1.1}html.mob #btDeal{font-size:14.5px;padding:9px 14px;margin-top:8px}
+html.mob #room .ctrl{display:flex;flex-direction:column;align-items:stretch;gap:12px;border-radius:32px 32px 0 0;padding:18px 20px calc(16px + env(safe-area-inset-bottom))}
+html.mob #btYou label{font-size:14px;margin-bottom:2px}html.mob #btYouT{font-size:21px;max-height:3.6em}html.mob #room .ctrl .status{font-size:14px;margin-top:4px}
+html.mob #room .ctrl .cbtns{justify-content:center;gap:26px}html.mob #room .ctrl .mic{width:84px;height:84px;order:0}html.mob #room .ctrl .mic svg{width:36px;height:36px}
+html.mob #room .ctrl .typebox input{min-width:0;padding:12px 18px}
+html.mob #room .rbody[data-sheet=feed] .side,html.mob #room .rbody[data-sheet=brief] .bpanel,html.mob #room .rbody[data-sheet=paper] #btPaper{left:12px;right:12px;width:auto;top:62px;bottom:calc(var(--ctrlH,260px) + 10px)}
+@media (max-height:720px){html.mob #room .ctrl .mic{width:68px;height:68px}html:not(.mob) #room .ctrl .mic{width:88px;height:88px}html:not(.mob) #btSay{padding-top:14px}}
+@media (prefers-reduced-motion:reduce){#btMain.in,#room .ctrl .mic.live,#room .side,#room .bpanel,#btPaper{animation:none!important}.fold{transition:none}}
+@media print{html.shell:not(.mob) body{padding-top:0}#sidebar{display:none!important}}
+#room #bBtn{display:inline-flex!important}
+:root{--muted:#4b6b75;--dim:#5b7a84}
+.fold+.fold{margin-top:-58px}.fold .bd{padding-bottom:82px}.fold:last-child .bd{padding-bottom:40px}
+html.mob .fold .bd{padding-bottom:78px}html.mob .fold:last-child .bd{padding-bottom:32px}
+.dfleft .cp-banner{margin-top:68px}
+#room .ctrl #btYou .status{text-align:left!important;justify-content:flex-start;width:auto}
+.dpaper dt{flex:0 0 auto;max-width:48%}.dpaper .sg img{margin-top:-68px;margin-bottom:14px}.dpaper .sg:has(img){margin-top:88px}
+#landing .lp-kv{background:var(--teal)}#landing .lp-kvp,.login-art:before{display:none!important}
+.login-art{background:var(--teal)!important}
+#landing .kvf{position:absolute;left:50%;margin-left:170px;top:64px;width:400px;height:560px}#landing .kvf div{position:absolute;width:330px;height:300px;border-radius:0 24px 24px 24px;padding:20px 26px;font:800 29px/1.1 var(--sans);letter-spacing:-.045em;box-shadow:0 -6px 22px rgba(4,30,37,.2)}
+#landing .kvf div:before{content:attr(data-t);position:absolute;left:0;bottom:calc(100% - 1px);background:inherit;color:inherit;font:700 14.5px var(--sans);letter-spacing:0;padding:11px 22px 8px;border-radius:15px 15px 0 0}
+#landing .kvf div:nth-child(1){left:0;top:30px;background:#1E7F98;color:#fff}#landing .kvf div:nth-child(2){left:30px;top:138px;background:#F2D24B;color:#0A3F4B}#landing .kvf div:nth-child(3){left:60px;top:246px;background:#F39A1E;color:#0A3F4B}
+html.mob #landing .kvf{display:none}@media (max-width:1180px){#landing .kvf{display:none}}
+#room .ctrl #btYou .status{justify-self:stretch}
+html.mob .pcx{display:none}
+#room .rbar .btn.danger{gap:.3em}
 </style>
 </head>
 <body>
@@ -2259,20 +2410,7 @@ html.mob #room .msg{max-width:88%}html.mob #room .msg.me{margin-left:auto}
       <div class="brand" onclick="go('home')"><b>pactliz<i>.</i></b><span>MEETING ROOM</span></div>
       <div class="nav" id="homeNav"></div>
     </div>
-    <div class="hero">
-      <div>
-        <div class="eyebrow">Business English · Live Voice Simulation</div>
-        <h1>Walk into the room.<br><em>Speak</em> like you belong.</h1>
-      </div>
-      <div>
-        <p>Run client meetings, contract reviews and tough negotiations by voice with AI counterparts who listen, push back and react to what you actually say. Get a detailed debrief when you leave the room.</p>
-        <div class="steps"><span><b>01</b>Choose</span><span><b>02</b>Speak</span><span><b>03</b>Debrief</span></div>
-      </div>
-    </div>
-    <div id="campBanner"></div>
-    <div class="section-h" style="gap:16px;flex-wrap:wrap"><h2>Choose your meeting</h2>
-      <select class="scsel" id="homeSel" onchange="if(this.value){openSetup(this.value);this.value=''}"></select></div>
-    <div class="grid" id="cards"></div>
+    <div class="dfhome"><div class="dfleft"><h1>Open<br>a file.</h1><p>Pick a meeting, talk it through in English, then sign what you agreed.</p><select class="scsel" id="homeSel" aria-label="Quick select" onchange="if(this.value){openSetup(this.value);this.value=''}"></select><div id="campBanner"></div></div><div class="dfright"><div class="grid" id="cards"></div>
     <div class="drop" id="dropZone" onclick="$('fileIn').click()">
       <div class="eyebrow" style="margin-bottom:10px">Add scenarios</div>
       <h3>Drop an Excel or PDF file here</h3>
@@ -2281,7 +2419,7 @@ html.mob #room .msg{max-width:88%}html.mob #room .msg.me{margin-left:auto}
       <button class="btn ghost" onclick="event.stopPropagation();downloadTemplate()">Download Excel template</button>
       <input type="file" id="fileIn" accept=".xlsx,.xls,.csv,.pdf,.txt,.md" multiple hidden onchange="importFiles(this.files);this.value=''">
     </div>
-  </div>
+  </div></div></div>
 </section>
 
 <!-- ============ SETUP ============ -->
@@ -20324,7 +20462,7 @@ function fix(sc,st,X,u,out,done,V,to,fc,setEnd){const l=u.l,p=X.prom,has=k=>u.ha
   if(hit.prevent&&!L.prevent){L.prevent=1;A.push('Good. I\'ll hold you to that.')}
   if(/not going to promise|can'?t promise|won'?t promise|be (honest|straight|realistic)/.test(l))A.push(V('hon',"Honestly, I'd rather hear that than another promise.","Okay. I respect that."));
   if(commit){const w=what||p.what||'it';const wh=dates.find(x=>x!=='noon')||dates[0],on=/day$/.test(wh)&&!/today/.test(wh)?'by '+cap(wh):wh;p.prevWhat=p.what;p.what=/^(it|everything|all of it|the lot)$/.test(w)?(/^(all|the)/.test(w)?'everything':w):'the '+w.replace(/^the /,'');const had=p.when;p.when=on;const wd=x=>/day$/.test(x)&&x!=='today'?'by '+cap(x):x;L.dates=(L.dates||[]).concat(pairs.length?pairs.map(x=>[x[0],wd(x[1])]):[[p.what,on]]);if(p.what!=='the plan')L.date=1;if(pairs.length){p.what=pairs[0][0];p.when=wd(pairs[0][1])}
-    A.push(p.what==='the plan'?`${cap(on)}. Good, I'll look out for it.`:had||pairs.length>1?`So ${listAnd(L.dates.slice(-2).map(x=>x[0]+' '+x[1]))}. I'm writing that down.`:V('cm',`${cap(p.what)} ${on}. Okay, that's something I can take to my boss.`,`${cap(on)}? Okay. That's the first real date I've heard.`));if(!L.back){L.back=1;q=had||p.what==='the plan'?'':'What happens if that slips?'}}
+    A.push(p.what==='the plan'?`${cap(on)}. Good, I'll look out for it.`:had||pairs.length>1?`So ${listAnd(L.dates.slice(-2).map(x=>x[0]+' '+x[1]))}. I'm writing that down.`:V('cm',`${p.what==='it'?'':cap(p.what)+' '}${p.what==='it'?cap(on):on}. Okay, that's something I can take to my boss.`,`${cap(on)}? Okay. That's the first real date I've heard.`));if(!L.back){L.back=1;q=had||p.what==='the plan'?'':'What happens if that slips?'}}
   if(/(date|that|it) (won'?t|isn'?t going to|will not) (move|change|slip)|date is firm|locked in/.test(l))A.push('Good. That\'s what I needed to hear.');
   if(/backup date|any (room|slack|buffer)|push (the )?(launch|date)|move the (launch|date)/.test(l))A.push('No. The launch is the launch. If it moves, it\'s not my decision, and I don\'t want to be in that meeting.');
   if(/(heard|know|see|understand) you'?re (not happy|upset|angry|frustrated)/.test(l)&&!A.length)A.push('You heard right.');
@@ -20364,10 +20502,91 @@ if(HX_CORE) engineReply=HX.wrap(HX_CORE, engineReply);
 
 
 </script>
+<script>/* P27: Deal File + Big Talk. Display layer only. Reads the meeting state, never changes how the engine decides. */
+(function(){
+const q=(s,r=document)=>r.querySelector(s), mob=()=>document.documentElement.classList.contains('mob');
+/* ---------- home folders ---------- */
+const _rc=renderCards;
+renderCards=function(){ const r=_rc.apply(this,arguments); try{
+  const list=allSc().filter(s=>!s.caseGroup&&!s.campaign);
+  $('cards').innerHTML=list.map((s,i)=>`<div class="fold" role="button" tabindex="0" style="--tx:${[0,120,240,360][i%4]}px" data-id="${esc(s.id)}"><span class="tab">${esc(s.tag)}${s.shared?', shared':s.mine?', added':''}</span><div class="bd"><div><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div><div class="ppl">${s.custom?'Your counterpart':(s.personas||[]).map(p=>esc(p.name)).join('<br>')}</div></div>${s.mine||(s.shared&&isAdmin())?`<button class="fdel" aria-label="Delete ${esc(s.title)}" onclick="delCustom('${esc(s.id)}',event)">×</button>`:''}</div>`).join('');
+  }catch(e){ console.warn('folders',e) } return r };
+document.addEventListener('click',e=>{ const f=e.target.closest&&e.target.closest('.fold'); if(f&&!e.target.closest('.fdel')) openSetup(f.dataset.id) });
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('fold')){ e.preventDefault(); openSetup(e.target.dataset.id) } });
+/* ---------- meeting room ---------- */
+const rb=q('#room .rbody'), ctrl=q('#room .ctrl'), bBtn=$('bBtn');
+const el=(t,id,h)=>{ const d=document.createElement(t); d.id=id; d.innerHTML=h||''; return d };
+const tools=el('div','btTools'); rb.prepend(tools); tools.appendChild($('tiles'));
+bBtn.className='btt'; bBtn.innerHTML='Briefing'; tools.appendChild(bBtn);
+const pBtn=el('button','btPp','<span>Agreement</span><i></i>'), tBtn=el('button','btTr','Transcript'); pBtn.className=tBtn.className='btt'; tools.append(pBtn,tBtn);
+const say=el('div','btSay','<div id="btWho"></div><div id="btPrev"></div><div id="btMain" aria-live="polite"></div><button id="btDeal" hidden></button>'); rb.appendChild(say);
+const paper=el('div','btPaper'); rb.appendChild(paper);
+const you=el('div','btYou','<label>You</label><div id="btYouT"></div>'); ctrl.prepend(you); you.appendChild($('status'));
+function sheet(k){ rb.dataset.sheet=k||''; rb.classList.toggle('bopen',k==='brief'); bBtn.classList.toggle('on',k==='brief'); pBtn.classList.toggle('on',k==='paper'); tBtn.classList.toggle('on',k==='feed');
+  if(k==='paper') drawPaper(); if(k==='feed'){ const f=$('feed'); f.scrollTop=f.scrollHeight } fitSoon() }
+const _tb=toggleBrief; toggleBrief=function(on){ const want=on==null?rb.dataset.sheet!=='brief':!!on; if(want){ rb.classList.remove('bopen'); _tb.call(this,true); sheet('brief') } else { if(rb.classList.contains('bopen')) _tb.call(this,false); if(rb.dataset.sheet==='brief') sheet('') } };
+pBtn.onclick=()=>sheet(rb.dataset.sheet==='paper'?'':'paper'); tBtn.onclick=()=>sheet(rb.dataset.sheet==='feed'?'':'feed'); $('btDeal').onclick=()=>sheet('paper');
+say.addEventListener('click',e=>{ if(rb.dataset.sheet&&!e.target.closest('button')) sheet('') });
+if(window.ResizeObserver) new ResizeObserver(()=>{ rb.style.setProperty('--ctrlH',ctrl.offsetHeight+'px'); fitSoon() }).observe(ctrl);
+let cur=null,prev=null,meN=null,fresh=true,tm=0;
+const tx=n=>{ const t=n&&q('.tx',n); return t?t.innerHTML:'' }, whoOf=n=>{ const w=n&&q('.who',n); return w?w.textContent.trim():'' };
+function fit(){ const m=$('btMain'); if(!m||!m.offsetParent) return; const n=m.textContent.length, M=mob(); let z=M?(n<50?48:n<90?40:n<150?33:n<230?27:23):(n<60?88:n<110?70:n<180?56:n<270?45:37); const lo=M?18:24; m.style.fontSize=z+'px'; while(m.scrollHeight>m.clientHeight+2&&z>lo){ z-=2; m.style.fontSize=z+'px' } }
+function fitSoon(){ cancelAnimationFrame(tm); tm=requestAnimationFrame(fit) }
+function paint(anim){ const m=$('btMain'), h=tx(cur); if(m.innerHTML!==h) m.innerHTML=h; const w=whoOf(cur), p=S&&S.personas&&S.personas.find(x=>x.name===w); $('btWho').innerHTML=w?esc(w)+(p&&p.role?`<small>${esc(p.role)}</small>`:''):'';
+  $('btPrev').innerHTML=prev?`<b>${esc(whoOf(prev).split(' ')[0])}</b> ${tx(prev)}`:''; if(anim){ m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); m.scrollTop=0 } m.classList.remove('wait');
+  const live=$('interim').textContent.trim(); $('btYouT').innerHTML=live?esc(live):tx(meN); $('btYouT').classList.toggle('live',!!live); if(live) $('btYouT').scrollTop=1e5; deal(); fitSoon() }
+new MutationObserver(ms=>{ let anim=false; const f=$('feed'); if(!f.children.length){ cur=prev=meN=null; fresh=true; paint(); return }
+  ms.forEach(x=>x.addedNodes&&x.target===f&&x.addedNodes.forEach(n=>{ if(n.nodeType!==1||!n.classList.contains('msg')||n.classList.contains('sys')) return; if(n.classList.contains('me')){ meN=n; fresh=true } else { prev=fresh?null:cur; cur=n; fresh=false; anim=true } })); paint(anim) }).observe($('feed'),{childList:true,subtree:true,characterData:true});
+new MutationObserver(()=>paint()).observe($('interim'),{childList:true,subtree:true,characterData:true});
+addEventListener('resize',fitSoon);
+/* ---------- the paper ---------- */
+const up=s=>{ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1) };
+const lbl=i=>up(String(i.label||i.id).replace(/^(the|our|your)\s+/i,'').replace(/\s*\([^)]*\)/g,''));
+const val=(i,v)=>up(String(fmtVal(i,v)).replace(/^(\d+)\.0%/,'$1%'));
+function dealOf(sc,st){ const iss=(sc&&sc.issues)||[], hx=(st&&st.hx)||{}, them=((sc.personas||[])[0]||{}).name||'They', first=i=>(((sc.personas||[])[i.owner||0]||{}).name||them).split(' ')[0];
+  if(iss.length){ const rows=[], seen={}; iss.forEach(i=>{ const s=(st.issues||{})[i.id]||{}, ag=(st.agreed||{})[i.id], ofs=(st.offers||{})[i.id]||[], my=(hx.last||{})[i.id]!=null?hx.last[i.id]:ofs[ofs.length-1];
+      if(ag!=null) rows.push({k:'ok',l:lbl(i),v:val(i,ag)});
+      else if(my!=null) rows.push({k:'talk',l:lbl(i),v:`You: ${val(i,my)}`+(s.raised&&s.pos!=null?`, ${first(i)}: ${val(i,s.pos)}`:''),i:1});
+      else if(s.raised&&s.pos!=null) rows.push({k:'talk',l:lbl(i),v:`${first(i)}: ${val(i,s.pos)}`,i:1});
+      else rows.push({k:'',l:lbl(i),v:'Not discussed yet'});
+      ((hx.trade||{})[i.id]||[]).forEach(t=>{ if(seen[t]) return; seen[t]=1; rows.push({k:ag!=null?'ok':'talk',l:'In return',v:up(t.replace(/^an? /,''))}) }) });
+    return {t:/licen|guarantee/i.test(sc.tag+' '+sc.title)?'License Agreement':/contract/i.test(sc.tag)?'Contract':'Service Agreement',name:'Agreement',rows,n:rows.filter(r=>r.k==='ok').length} }
+  if((sc.goalRules||[]).includes('apology')||/apolog/i.test(JSON.stringify(sc.goals||''))){ const L=hx.led||{}, d=(L.dates||[]).slice(-1)[0], R=[['cause','Cause','Explained'],['date','New date',d?up(d[1]):'Given'],['contact','One contact','Named'],['update','Updates','Promised'],['prevent','Next time','Prevention agreed']].map(x=>({k:L[x[0]]?'ok':'',l:x[1],v:L[x[0]]?x[2]:'Still open'})); return {t:'Action Plan',name:'Action plan',rows:R,n:R.filter(r=>r.k==='ok').length} }
+  const said=((typeof S!=='undefined'&&S&&S.log)||[]).filter(l=>l.me&&String(l.text).split(/\s+/).length>5).slice(-6).map(l=>({k:'note',l:'',v:l.text})); return {t:'Meeting Notes',name:'Notes',rows:said,n:said.length,notes:1} }
+function paperHTML(d,o={}){ if(!d) return ''; const rows=(o.end?d.rows.map(r=>r.v==='Not discussed yet'||r.v==='Still open'?{...r,v:'Not agreed'}:(r.k==='talk'&&!d.notes?{...r,k:'',v:'Not agreed. '+r.v}:r)):d.rows);
+  return `<div class="dpaper"><h4>${esc(d.t)}</h4><p class="ps">${esc(d.sub||'')}</p><dl>${rows.length?rows.map(r=>r.k==='note'?`<div class="r note"><dd>${esc(r.v)}</dd></div>`:`<div class="r ${r.k}"><dt>${esc(r.l)}</dt><dd>${esc(r.v)}</dd></div>`).join(''):'<div class="r note"><dd>The points you make appear here.</dd></div>'}</dl>${d.sign?`<div class="sg">${d.img?`<img alt="Signature" src="${d.img}">`:''}Signed by <b>${esc(d.sign)}</b></div>`:o.un?'<div class="sg">Not signed</div>':''}</div>` }
+function now(){ if(!S||!S.sc||!S.eng) return null; const d=dealOf(S.sc,S.eng); d.sub=S.title+' with '+(S.personas||[]).map(p=>p.name).join(' and '); return d }
+function drawPaper(d){ d=d||now(); if(d) paper.innerHTML=paperHTML(d) }
+function deal(){ try{ const d=now(); if(!d) return; q('span',pBtn).textContent=d.name; q('i',pBtn).textContent=d.notes?'':(d.n||''); const hot=d.rows.filter(r=>r.k==='talk'&&r.i).slice(-1)[0], b=$('btDeal'), fo=S.eng.hx&&S.eng.hx.focus, fi=fo&&(S.sc.issues||[]).find(i=>i.id===fo), r=(fi&&d.rows.find(r=>r.i&&r.l===lbl(fi)))||hot; b.hidden=!r; if(r) b.innerHTML=`<b>${esc(r.l)}</b>&ensp;${esc(r.v)}`; if(rb.dataset.sheet==='paper') drawPaper(d) }catch(e){ console.warn('paper',e) } }
+const _sm=startMeeting; startMeeting=function(){ cur=prev=meN=null; fresh=true; const r=_sm.apply(this,arguments); try{ toggleBrief(false); if(S) S.briefOpens=0; sheet(''); paint() }catch(e){ console.warn(e) } return r };
+/* tidy the numbers after each reply has settled */
+setInterval(()=>{ if(S&&!S.ended&&$('room').classList.contains('on')) deal() },900);
+/* ---------- signing ---------- */
+const M=el('div','signM'); M.className='modal'; document.body.appendChild(M);
+function askSign(d){ return new Promise(ok=>{ M.innerHTML=`<div class="pane" role="dialog" aria-label="Sign">${paperHTML(d,{end:1})}<div class="lb"><span>Sign here</span><button type="button" data-c>Clear</button></div><canvas></canvas><div class="go"><button class="btn gold" data-y>Sign and see debrief</button><button class="btn ghost" data-n>Leave unsigned</button></div></div>`;
+  M.classList.add('on'); const c=q('canvas',M), g=c.getContext('2d'), k=Math.min(2,devicePixelRatio||1); let on=false, ink=false; const size=()=>{ c.width=c.clientWidth*k; c.height=c.clientHeight*k; g.scale(k,k); g.lineWidth=2.6; g.lineCap=g.lineJoin='round'; g.strokeStyle='#0A3F4B' }; size();
+  const at=e=>{ const r=c.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top] };
+  c.onpointerdown=e=>{ on=true; try{ c.setPointerCapture(e.pointerId) }catch(_){} g.beginPath(); g.moveTo(...at(e)) }; c.onpointermove=e=>{ if(!on) return; g.lineTo(...at(e)); g.stroke(); ink=true }; c.onpointerup=c.onpointercancel=()=>{ on=false };
+  q('[data-c]',M).onclick=()=>{ size(); ink=false }; const end=s=>{ M.classList.remove('on'); ok(s) };
+  q('[data-y]',M).onclick=()=>end({name:S.name,img:ink?c.toDataURL('image/png'):''}); q('[data-n]',M).onclick=()=>end(null) }) }
+const _em=endMeeting; endMeeting=async function(auto){
+  if(!S||S.ended||S._signing) return; const me=S;
+  try{ if(S.log.some(l=>l.me)&&!S._dealDone){ const d=now(), guest=typeof lpGuest!=='undefined'&&lpGuest; S._dealDone=true;
+    if(d&&!d.notes&&d.n&&!guest){ S._signing=true; const t0=Date.now(); try{ if(recOn) stopMic(false) }catch(e){} try{ speechSynthesis.cancel() }catch(e){} clearInterval(S.timer); sheet(''); const s=await askSign(d); if(S!==me) return; S._signing=false; S.start+=Date.now()-t0; if(s){ d.sign=s.name; d.img=s.img } }
+    S._deal=guest?null:d } }catch(e){ console.warn('sign',e); S._signing=false }
+  return _em.call(this,auto) };
+const _rr=renderReport; renderReport=function(r){ let img=''; try{ if(S&&S.ended&&S._deal&&r&&!r.deal&&!curReport&&r.title===S.title&&Date.now()-r.id<60000){ const d=S._deal; img=d.img||''; r.deal={t:d.t,sub:d.sub,sign:d.sign||'',notes:d.notes||0,rows:d.rows} } }catch(e){}
+  const out=_rr.apply(this,arguments); try{ if(r&&r.deal&&r.deal.rows&&r.deal.rows.length) $('repBody').insertAdjacentHTML('afterbegin',paperHTML({...r.deal,img},{end:1,un:!r.deal.notes})) }catch(e){} return out };
+const kv=$('lpKv'); if(kv){ const f=el('div','kvF','<div data-t="Client meeting">The Price Push</div><div data-t="Contract">The Redline Round</div><div data-t="Escalation">The Missed Deadline</div>'); f.className='kvf'; kv.appendChild(f) }
+const lv=q('#room .rbar .btn.danger'); lv.innerHTML='Leave<span class="pcx">&amp; debrief</span>';
+/* room guide follows the new layout */
+const _tbd=tourBuild; tourBuild=function(){ return _tbd().map(s=>{ if(s.sel==='#bBtn2,#bBtn') s.sel='#bBtn'; if(s.sel==='#bPanel'){ s.next=()=>toggleBrief(false) } if(s.sel==='#tiles') s.b=s.b.replace('A green ring shows','A yellow label shows'); if(s.sel==='.side .tabs') return {sel:'#btTools',h:'Agreement and transcript',b:'Agreement fills in as you negotiate. Transcript keeps everything that was said, word for word.'}; return s }) };
+})();
+</script>
 <script>/* new-version check: compares this page with the one on the server and offers a refresh */
 (function(){var V=(document.querySelector('meta[name="pz-build"]')||{}).content,last=0;window.PZ_BUILD=V;
 function chk(){if(!/^https?:/.test(location.protocol)||Date.now()-last<60000)return;last=Date.now();
-fetch(location.pathname,{cache:'no-store'}).then(function(r){if(!r.ok||!r.body)return;var rd=r.body.getReader(),t='';return rd.read().then(function f(x){t+=new TextDecoder().decode(x.value||new Uint8Array());if(!x.done&&t.length<2000)return rd.read().then(f);try{rd.cancel()}catch(e){}var m=t.match(/pz-build" content="([^"]+)"/);if(m&&m[1]!==V&&!document.getElementById('pzNew')){var b=document.createElement('button');b.id='pzNew';b.textContent='새 버전이 있어요. 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}})}).catch(function(){})}
+fetch(location.pathname,{cache:'no-store'}).then(function(r){if(!r.ok||!r.body)return;var rd=r.body.getReader(),t='';return rd.read().then(function f(x){t+=new TextDecoder().decode(x.value||new Uint8Array());if(!x.done&&t.length<2000)return rd.read().then(f);try{rd.cancel()}catch(e){}var m=t.match(/pz-build" content="([^"]+)"/);if(m&&m[1]!==V&&!document.getElementById('pzNew')){var b=document.createElement('button');b.id='pzNew';b.textContent='New version available. Tap to refresh';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}})}).catch(function(){})}
 setTimeout(chk,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});window.addEventListener('pageshow',function(e){if(e.persisted){last=0;chk()}});
 var p=document.querySelector('#settings .pane');if(p){var d=document.createElement('div');d.className='pz-ver';d.textContent='Version '+V;p.appendChild(d)}})();</script>
 </body>
