@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pz-build" content="P29, 2026-12-30">
+<meta name="pz-build" content="P30, 2026-12-30">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.PZ_BIP=e;window.PZInstall&&PZInstall.paint()})</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +15,7 @@
 <script>/* PC/Mobile view, applied before first paint */(function(){try{var v=JSON.parse(localStorage.getItem('pactli_view')||'"auto"');var small=Math.min(screen.width,screen.height)<760;var m=v==='mobile'||(v==='auto'&&(small||innerWidth<760));if(m)document.documentElement.classList.add('mob');if(v==='pc'&&small)document.querySelector('meta[name=viewport]').content='width=1280';}catch(e){}})();</script>
 <title>Pactliz</title>
 <meta name="description" content="Business English meeting and negotiation simulator with voice counterparts">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 430 430%22%3E%3Crect width=%22430%22 height=%22430%22 rx=%2295%22 fill=%22%23F8F7F2%22/%3E%3Cg fill=%22none%22 stroke=%22%2306452C%22 stroke-width=%2248%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M128 140 V340%22/%3E%3Cpath d=%22M128 168 C128 128 162 110 200 110 C252 110 282 146 282 192 C282 238 252 274 200 274 C162 274 128 256 128 220%22/%3E%3C/g%3E%3Ccircle cx=%22340%22 cy=%22300%22 r=%2228%22 fill=%22%238ED000%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 430 430%22%3E%3Crect width=%22430%22 height=%22430%22 rx=%2295%22 fill=%22%230F5C6D%22/%3E%3Cg fill=%22none%22 stroke=%22%23FFFFFF%22 stroke-width=%2248%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M128 140 V340%22/%3E%3Cpath d=%22M128 168 C128 128 162 110 200 110 C252 110 282 146 282 192 C282 238 252 274 200 274 C162 274 128 256 128 220%22/%3E%3C/g%3E%3Ccircle cx=%22340%22 cy=%22300%22 r=%2228%22 fill=%22%23F39A1E%22/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b4654">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20643,10 +20646,26 @@ const ch=()=>{ if(!cur()){ const sys=own||D.hidden||Date.now()-away<1200||(typeo
 D.addEventListener('fullscreenchange',ch); D.addEventListener('webkitfullscreenchange',ch);
 /* controls */
 const row=$('setCap')&&$('setCap').closest('.toggle');
-if(row&&!solo()) row.insertAdjacentHTML('afterend',can?'<div class="toggle"><div>Full screen<small>Open like an app after you sign in</small></div><button class="sw" id="setFull" aria-label="Full screen" onclick="PZFull.set(!this.classList.contains(\'on\'))"></button></div>':'<div class="toggle"><div>Full screen<small>On iPhone, tap Share, then Add to Home Screen, and open Pactliz from there.</small></div></div>');
+if(row&&!solo()) row.insertAdjacentHTML('afterend',can?'<div class="toggle"><div>Full screen<small>Open like an app after you sign in</small></div><button class="sw" id="setFull" aria-label="Full screen" onclick="PZFull.set(!this.classList.contains(\'on\'))"></button></div>':'<div class="toggle"><div>Full screen<small>Install Pactliz below to open it without the browser bars.</small></div></div>');
 const sb=D.querySelector('#sidebar .sbtns'); if(sb&&can&&!solo()) sb.insertAdjacentHTML('afterbegin','<button id="fullBtn" onclick="PZFull.toggle()">Full screen</button>');
 const _os=openSettings; openSettings=function(){ const r=_os.apply(this,arguments); paint(); return r };
 paint();
+})();
+
+/* P30: install as an app */
+(function(){
+const solo=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), inapp=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua);
+const p=document.querySelector('#settings .pane .toggle'); if(!p) return;
+p.insertAdjacentHTML('beforebegin','<div class="toggle" id="instRow"><div>Install app<small id="instTx"></small></div><button class="btn gold" id="instBtn" style="flex:none;padding:11px 18px">Install</button></div>');
+function paint(){ const r=document.getElementById('instRow'); if(solo()){ r.hidden=true; r.style.display='none'; return }
+  const e=window.PZ_BIP; document.getElementById('instBtn').style.display=e?'':'none';
+  document.getElementById('instTx').textContent=e?'Add Pactliz to your home screen and open it without the browser bars.':ios?'In Safari, tap Share, then Add to Home Screen.':inapp?'Open this page in Chrome first. This in-app browser cannot install apps.':'In Chrome, open the menu, then tap Install app or Add to Home screen. If Pactliz is already installed, open it from your apps.' }
+document.getElementById('instBtn').onclick=async()=>{ const e=window.PZ_BIP; if(!e) return; window.PZ_BIP=null; try{ await e.prompt(); await e.userChoice }catch(_){} paint() };
+addEventListener('appinstalled',()=>{ window.PZ_BIP=null; toast('Pactliz is installed. Open it from your home screen.',4000); paint() });
+window.PZInstall={paint}; paint();
+/* the installed app opens at Sign in, not at the marketing page */
+if(solo()&&!authed()&&$('landing').classList.contains('on')) go('login');
 })();
 </script>
 <script>/* new-version check: compares this page with the one on the server and offers a refresh */
