@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pz-build" content="P30, 2026-12-30">
+<meta name="pz-build" content="P31, 2026-12-30">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2208,6 +2208,10 @@ html.mob .btt{padding:0 13px}html.mob #room .tile,html.mob #room .tile:nth-child
 html.mob body{padding-top:var(--sat)}html.mob #room{margin-top:calc(0px - var(--sat));padding-top:var(--sat);box-sizing:border-box}
 html.mob #landing .lp-nav{top:var(--sat)}
 html.full .view-pill{display:none}
+/* a tab at the left edge runs straight into its folder: square corner, no seam */
+.fold:nth-child(4n+1) .bd{border-top-left-radius:0}
+.dfleft .cp-banner{border-radius:0 22px 22px 22px}
+.fold .tab{position:relative;margin-bottom:-1px}.dfleft .cp-banner:before{bottom:calc(100% - 1px)}
 </style>
 </head>
 <body>
