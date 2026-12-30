@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pz-build" content="P27, 2026-12-30">
+<meta name="pz-build" content="P28, 2026-12-30">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2196,6 +2196,7 @@ html.mob #landing .kvf{display:none}@media (max-width:1180px){#landing .kvf{disp
 #room .ctrl #btYou .status{justify-self:stretch}
 html.mob .pcx{display:none}
 #room .rbar .btn.danger{gap:.3em}
+html.mob .btt{padding:0 13px}html.mob #room .tile,html.mob #room .tile:nth-child(n):not(.you){padding:0;min-height:0;background:none;width:36px;height:36px}html.mob #room .tile .nm{display:none}html.mob #room .tile .av,html.mob #room .tile:nth-child(n):not(.you) .av{width:36px;height:36px}html.mob #room .tiles{gap:5px}html.mob #room .tour-q{display:none}html.mob #btTools{gap:6px}
 </style>
 </head>
 <body>
@@ -3907,67 +3908,78 @@ function cleanSpeech(t){
   if(!/[.!?]$/.test(t)) t += /^(what|how|why|when|where|who|which|could|can|would|do|does|did|is|are|will|shall|may|have|has)\b/i.test(t) ? '?' : '.';
   return t;
 }
+/* P28 microphone: one owner of the mic at a time, a fresh recognizer per tap on phones, and nothing that was heard is thrown away */
+let recInterim='', recErr='', recWatch=null, recTail=null;
+const PZ_MIC=window.PZ_MIC={log:[],add(x){ this.log.push(((Date.now()-recStart)/1000).toFixed(1)+'s '+x); if(this.log.length>40) this.log.shift(); try{ const e=document.getElementById('pzMic'); if(e) e.textContent='Last mic check: '+this.log.slice(-9).join(', ') }catch(e){} }};
+function recLive(){ return mergeSpeech(mergeSpeech(recCommitted, recSession), recInterim) }
+function recCommit(){ recCommitted=recLive(); recSession=''; recInterim='' }
 function initRec(){
   if(!SR) return null;
-  const r = new SR();
-  r.lang = settings.lang; r.interimResults = true; r.maxAlternatives = 5;
-  r.continuous = !IS_MOBILE_UA;
-  r.onresult = e=>{
+  const r=new SR();
+  r.lang=settings.lang||'en-US'; r.interimResults=true; r.maxAlternatives=5; r.continuous=!IS_MOBILE_UA;
+  const mine=()=>r===rec;
+  r.onstart=()=>{ if(mine()) PZ_MIC.add('start') };
+  r.onaudiostart=()=>{ if(!mine()) return; recHeardStart=true; clearTimeout(recWatch); PZ_MIC.add('audio'); if(recOn) setStatus('Listening. Tap again when you finish');
+    if(recOn && !IS_MOBILE_UA){ try{ if(typeof PZK!=='undefined') PZK.start() }catch(e){} } };
+  r.onspeechstart=()=>{ if(mine()) PZ_MIC.add('voice') };
+  r.onresult=e=>{
+    if(!mine()||recDone) return;
     let fin='', interim='';
-    for(let i=0;i<e.results.length;i++){
-      const t=e.results[i].isFinal ? srPick(e.results[i]) : e.results[i][0].transcript;
-      if(e.results[i].isFinal) fin = IS_MOBILE_UA ? mergeSpeech(fin,t) : (fin+' '+t);
-      else interim += ' '+t;
-    }
-    recSession = fin.trim();
-    recRestarts = 0;
-    const live = mergeSpeech(mergeSpeech(recCommitted, recSession), interim.trim());
-    $('interim').textContent = dedupeWords(live);
+    for(let i=0;i<e.results.length;i++){ const x=e.results[i], t=x.isFinal?srPick(x):(x[0]||{}).transcript||'';
+      if(x.isFinal) fin=IS_MOBILE_UA?mergeSpeech(fin,t):(fin+' '+t); else interim=IS_MOBILE_UA?mergeSpeech(interim,t):(interim+' '+t) }
+    recSession=fin.trim(); recInterim=interim.trim(); if(recSession||recInterim) recRestarts=0;
+    PZ_MIC.add(recInterim?'words':'final');
+    $('interim').textContent=dedupeWords(recLive());
+    if(!recOn && !recInterim && recSession){ clearTimeout(recFinTimer); recFinTimer=setTimeout(finishSpeech,250) }
   };
-  r.onaudiostart = ()=>{ recHeardStart=true; if(recOn) setStatus('Listening — speak now. Tap again when you finish') };
-  r.onerror = e=>{
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){ toast('Microphone blocked, allow microphone access for this site.',4500); stopMic(false) }
-    else if(e.error==='audio-capture'){ if(typeof PZK!=='undefined' && !PZK.state().off){ PZK.disable(); setTimeout(()=>{ if(recOn){ try{ rec.start() }catch(_){} } },200); return } toast('No microphone found.',3500); stopMic(false) }
-    else if(e.error==='network'){ toast('Speech recognition needs an internet connection.',3500); stopMic(true) }
-    // 'no-speech' and 'aborted' are handled by onend
+  r.onerror=e=>{
+    if(!mine()) return; recErr=e.error; PZ_MIC.add('error '+e.error);
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){ toast('Microphone blocked. Allow microphone access for this site.',5000); stopMic(false); setStatus('Microphone blocked. Allow it in your browser settings') }
+    else if(e.error==='audio-capture'){ try{ PZK.disable() }catch(_){} if(recRestarts>2){ toast('Another app is using the microphone.',4000); stopMic(true) } }
+    else if(e.error==='network'){ toast('Speech recognition needs an internet connection.',4000); stopMic(true) }
+    else if(e.error==='language-not-supported'){ settings.lang='en-US'; r.lang='en-US' }
   };
-  r.onend = ()=>{
-    recCommitted = mergeSpeech(recCommitted, recSession); recSession='';
-    if(recOn){
-      recRestarts++;
-      if(recRestarts>6){ stopMic(true); return }           // nothing heard for a long time → finish
-      setTimeout(()=>{ if(recOn){ try{ r.start() }catch(err){} } }, recRestarts>2?200:30);
-      return;
-    }
-    finishSpeech();
+  r.onend=()=>{
+    if(!mine()) return; PZ_MIC.add('end'); recCommit();
+    if(recOn){ recRestarts++;
+      if(recRestarts>12){ stopMic(true); return }
+      setTimeout(()=>{ if(recOn && mine()) recGo() }, recRestarts>3?300:60); return }
+    if(!recTail) finishSpeech();
   };
   return r;
 }
+function recGo(n){ n=n||0; if(!recOn) return;
+  if(IS_MOBILE_UA){ const old=rec; rec=initRec(); if(old){ try{ old.abort() }catch(e){} } }
+  try{ rec.lang=settings.lang||'en-US'; rec.start() }catch(e){ PZ_MIC.add('retry'); if(n<4) setTimeout(()=>{ rec=initRec(); recGo(n+1) },250); return }
+  clearTimeout(recWatch); if(!recHeardStart) recWatch=setTimeout(()=>{ if(recOn && !recHeardStart && n<2){ PZ_MIC.add('restart'); const o=rec; rec=initRec(); try{ o.abort() }catch(e){} recGo(n+1) } },4000) }
 function finishSpeech(){
-  if(recDone) return; recDone=true; clearTimeout(recFinTimer); try{ if(typeof PZK!=='undefined') setTimeout(()=>PZK.stop(),50) }catch(e){}
-  const text = cleanSpeech(recCommitted); try{ window.PZ_ASR={raw:recCommitted, cleaned:text} }catch(e){} const dur=(Date.now()-recStart)/1000;
-  recCommitted=''; recSession=''; $('interim').textContent='';
+  if(recDone) return; recCommit(); recDone=true; clearTimeout(recFinTimer); clearTimeout(recWatch); recTail=null; try{ if(typeof PZK!=='undefined') setTimeout(()=>PZK.stop(),50) }catch(e){}
+  const text=cleanSpeech(recCommitted); try{ window.PZ_ASR={raw:recCommitted, cleaned:text} }catch(e){} const dur=(Date.now()-recStart)/1000;
+  PZ_MIC.add(text?'sent':'empty'); recCommitted=''; $('interim').textContent='';
   if(!sendOnEnd || !S || S.ended) return;
-  if(!text){ setStatus('Didn\'t catch that, tap the mic and try again'); return }
+  if(!text){ try{ if(typeof PZK!=='undefined') PZK.disable() }catch(e){}
+    setStatus(recErr==='network'?'No internet for speech. Type your reply below':recErr==='audio-capture'?'Another app is using the mic. Close it and tap again':dur<1.2?'That was quick. Tap, speak, then tap again':"Didn't hear anything. Tap the mic and speak a little louder"); return }
   if(settings.auto) userSays(text, dur);
   else { $('typeIn').value=text; $('typeIn').focus(); S.pendingDur=dur; setStatus('Check the text, then press Enter to send'); }
 }
 function toggleMic(){ recOn ? stopMic(true) : startMic() }
 function startMic(){
   if(!S || (S.busy && !S.speakingNow) || S.ended) return;
-  if(S.speakingNow) bargeIn();
-  if(!rec){ toast('Voice input needs Chrome or Edge (or Safari on iPhone). You can type instead.',3800); return }
+  const talking=S.speakingNow||speechSynthesis.speaking; if(S.speakingNow) bargeIn();
+  if(!SR){ toast('Voice input needs Chrome, Edge or Safari. Open this page there, or type your reply.',5000); return }
+  if(!recDone){ clearTimeout(recFinTimer); recDone=true }
   speechSynthesis.cancel(); S.skip=true;
-  recCommitted=''; recSession=''; recRestarts=0; recOn=true; recDone=false; recStart=Date.now(); sendOnEnd=false;
-  try{ if(typeof PZK!=='undefined') PZK.start() }catch(e){}
-  try{ rec.lang=settings.lang; rec.start() }catch(e){ try{ rec.abort() }catch(_){} setTimeout(()=>{ try{ rec.start() }catch(_){} },250) }
-  $('mic').classList.add('live'); setTile('you','speaking'); setStatus('One moment…'); recHeardStart=false; clearTimeout(recCueTimer); recCueTimer=setTimeout(()=>{ if(recOn && !recHeardStart) setStatus('Listening — speak now. Tap again when you finish') }, 1500);
+  recCommitted=''; recSession=''; recInterim=''; recErr=''; recTail=null; recRestarts=0; recOn=true; recDone=false; recStart=Date.now(); sendOnEnd=false; PZ_MIC.log=[]; recHeardStart=false;
+  try{ if(typeof PZK!=='undefined') PZK.stop() }catch(e){}
+  $('mic').classList.add('live'); setTile('you','speaking'); setStatus('One moment…');
+  if(!rec) rec=initRec(); if(talking && IS_MOBILE_UA) setTimeout(()=>recGo(),180); else recGo();
+  clearTimeout(recCueTimer); recCueTimer=setTimeout(()=>{ if(recOn && !recHeardStart) setStatus('Listening. Tap again when you finish') },1500);
 }
 function stopMic(send){
   if(!recOn && recDone) return;
-  recOn=false; sendOnEnd=send; $('mic').classList.remove('live'); setTile('you','');
-  try{ rec.stop() }catch(e){}
-  clearTimeout(recFinTimer); recFinTimer=setTimeout(finishSpeech, 1500); // some browsers never fire onend
+  recOn=false; sendOnEnd=send; clearTimeout(recWatch); $('mic').classList.remove('live'); setTile('you',''); if(send) setStatus('Got it…');
+  const r=rec, stop=()=>{ recTail=null; try{ r.stop() }catch(e){} clearTimeout(recFinTimer); recFinTimer=setTimeout(finishSpeech, IS_MOBILE_UA?(recLive()?1600:3000):1500) };
+  if(send){ clearTimeout(recTail); recTail=setTimeout(stop,350) } else stop();
 }
 document.addEventListener('keydown',e=>{
   if(!$('room').classList.contains('on')) return;
@@ -19410,7 +19422,7 @@ var PZK = (function(){
       return res }catch(e){ return null } }
   return { load, start, stop, pick, disable, state:()=>({ready, off}) };
 })();
-try{ setTimeout(()=>{ try{ PZK.load() }catch(e){} }, 3000) }catch(e){}
+try{ setTimeout(()=>{ try{ if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) PZK.load() }catch(e){} }, 3000) }catch(e){}
 
 /* PZI: embedded intent model (trained offline; linear model over word, bigram and character features). Pure local inference. */
 var PZI = (function(){
@@ -20153,7 +20165,7 @@ function lookup(sc,st,X,l,p){const ws=l.replace(/[^a-z ]/g,' ').split(/\s+/).fil
   const add=(txt,s,o)=>{if(!txt||X.rec.some(r=>r.includes(txt)))return;const lw=low(txt).split(/[^a-z]+/).map(stem);s+=ws.filter(w=>lw.includes(w)).length*1.2;if(o.p===p)s+=.5;if(!b||s>b.s)b=Object.assign({txt,s},o)};
   for(const h of sc.hidden||[]){if(/^arch_/.test(h.id||'')&&!h.reveal)continue;const k=rxOf(h.keys);if(k&&k.test(l)){const g=h.unlock==='reason'&&!(st.revealed||{})[h.id]&&!(X.qs['h_'+h.id])&&h.guard&&h.guard[0];add(g||h.reveal,g?2:3,{p:h.owner||0,h:g?null:h})}}
   for(const t of sc.topics||[]){const k=rxOf(t.keys);if(k&&k.test(l))(t.say||[]).filter(x=>!/^(good|okay|i appreciate|that'?s my point|so it was)\b/i.test(x)&&!/\b(ask them|tell them)\b/i.test(x)).forEach(x=>add(x,/\?$/.test(x)?0:1.4,{p:t.owner||0,topic:t.id}))}
-  const KW={company:/your (company|business)|stores?|how big|what do you do/,team:/how many (people|users|staff)|your team|who (will|would) use/,decide:/who (decides|signs|approves|else)|decision|approv/,priority:/priorit|most important|matters? most|key issue|care about/,need:/what (do|would) you need|looking for|make (it|this) work/,past:/last time|before|previous|used to|current(ly)?/,opinion:/what do you think|honest(ly)? opinion|how do (you|we) (feel|look|compare)/,time:/when|deadline|how long|timeline|go live/,asset:/which (files|assets)|what.{0,12}(first|need)/,standard:/policy|standard|normally|usually|other suppliers/};
+  const KW={company:/your (company|business|organi[sz]ation)|stores?|how big|what do you do/,team:/how many (people|users|staff)|your team|who (will|would) use/,decide:/who (decides|signs|approves|else|makes|has|takes)|final (say|decision)|decision|approv/,priority:/priorit|(besides|other than|apart from|aside from) (the )?(price|cost|money)|(what|anything) else (is|matters)|most important|matters? most|key issue|care about/,need:/what (do|would) you need|looking for|make (it|this) work/,past:/last time|before|previous|used to|current(ly)?/,opinion:/what do you think|honest(ly)? opinion|how do (you|we) (feel|look|compare)/,time:/when|deadline|how long|timeline|go live/,asset:/which (files|assets)|what.{0,12}(first|need)/,standard:/policy|standard|normally|usually|other suppliers/};
   for(const k in sc.kb||{})(sc.kb[k]||[]).forEach(x=>add(x,KW[k]&&KW[k].test(l)?2:0,{p:(sc.kbOwner||{})[k]||0,kb:k}));
   if(b&&b.s>=1.9){for(const h of sc.hidden||[])if(h.guard&&h.guard[0]===b.txt)X.qs['h_'+h.id]=1;return b}return null }
 /* ---------- negotiation judgement ---------- */
@@ -20224,7 +20236,7 @@ function reply(core,outer,sc,st,text,opts){
   const sol=i=>i?(i.owner||0):0;
   const V=(k,...a)=>pick(X,k,a);
   const fc=fact(l,u.d);
-  const biz=figs.length||nm.length||u.cs.some(c=>/^(why|flex|ask_final|need|pos|summary|cause|fix|time|resp|guar|prevent|shoes|noagree|samescope|ask_worry|paperwork|willsend|reject|start)$/.test(c.a))||u.cs.some(c=>c.a==='ask_info'&&/\b(quote|scope|price|budget|contract|proposal|team|timeline|decision|leads?|project|launch|terms?|draft)\b/.test(c.l));
+  const biz=figs.length||nm.length||u.cs.some(c=>/^(why|flex|ask_final|need|pos|summary|cause|fix|time|resp|guar|prevent|shoes|noagree|samescope|ask_worry|paperwork|willsend|reject|start)$/.test(c.a))||u.cs.some(c=>c.a==='ask_info'&&/\b(quote|scope|price|budget|contract|proposal|team|timeline|decision|leads?|project|launch|terms?|draft)\b/.test(c.l))||/\b(about|with|in|is) your (business|company|team|goals?|challenges?|problems?|marketing|situation)\b|biggest (problem|challenge)/.test(l)&&/\?|tell me|what|how/.test(l)&&!/how('?s| is| are) your (team|business)/.test(l);
 
   /* universal turns */
   const bk=(()=>{try{return st.p21&&st.p21.interrupted}catch(e){return null}})();
@@ -20239,7 +20251,7 @@ function reply(core,outer,sc,st,text,opts){
 
   /* small talk, before the business starts */
   if(!X.started){
-    const wants=u.has('start')||/\b(shall we|should we|let'?s|ready to|want to|wanna)\b.{0,25}\b(start|begin|get (in|to|going|started|down|on|into)|dive|jump|hop|kick|dig|talk|go|do (it|this))\b|cut to the chase|down to business|^(i'?m |we'?re )?ready|where do (you|u) (want|wanna)/.test(l);
+    const wants=u.has('start')||/\b(like|love|want) to (start|begin)\b/.test(l)||/\b(shall we|should we|let'?s|ready to|want to|wanna)\b.{0,25}\b(start|begin|get (in|to|going|started|down|on|into)|dive|jump|hop|kick|dig|talk|go|do (it|this))\b|cut to the chase|down to business|^(i'?m |we'?re )?ready|where do (you|u) (want|wanna)/.test(l);
     const ps=pitch(sc),soc=u.cs.filter(c=>/^(social|socialq|greet|howru|state|yes|no|empathy|close)$/.test(c.a));
     const yes=X.invited&&!/^(wait|not yet|hold on|before we)/.test(l)&&!u.has('socialq')&&!u.has('howru');
     const back=/how (are|have|'s|is|about)|holding up|\b(and|about) you\b|yourself/.test(l);
@@ -20271,6 +20283,23 @@ function reply(core,outer,sc,st,text,opts){
   if(fault)return fix(sc,st,X,u,out,done,V,to,fc,e=>{end=e});
   /* remember what they put on the table */
   const f0=foc();const live=figs.filter(f=>!f.rej);if(!live.length&&f0&&f0.unit!=='option'&&X.last[f0.id]!=null&&!unl(f0,st.issues[f0.id].pos)&&/\b(in the middle|half ?way|split the difference)\b/.test(l)){const a=X.last[f0.id],b=st.issues[f0.id].pos,un=f0.unit==='money'?(f0.roundTo||1000):1;live.push({is:f0,v:Math.round((a+b)/2/un)*un,rej:false,c:u.cs[0]})}
+  if(!live.some(v=>v.c&&/%|percent|discount|dollar|\$/.test(v.c.l||''))&&/\bwe('?ve| have)? (already |just )?(done|did|completed|finished|delivered|handled|worked with|rolled)\b/.test(l)&&/\d/.test(u.d)&&!/%|percent|dollar|\$/.test(l)){const n=(l.match(/(\d+|[a-z]+) (stores|clients|companies|projects|customers|countries|rollouts|sites)/)||u.d.match(/(\d+) (stores|clients|companies|projects|customers|countries|rollouts|sites)/)||[])[0];if(f0)st.flags['why_'+f0.id]=true;const k=P.findIndex(p=>p.stance==='ally');out(k>=0?k:sol(f0),V('trk',`${n?cap(n)+'? ':''}Okay, that does make me feel better. Who could we call to hear how it went?`,`${n?cap(n)+'. ':''}That's worth knowing, seriously. What went wrong on the first one, and what did you change?`));return done()}
+  /* answer the question that was actually asked, before anything else */
+  if(!live.length&&!figs.length){
+    const Q=u.cs.filter(c=>c.q||/^(so |and |okay |ok )?((can|could|would) you )?(please )?(tell me|explain|walk me)/.test(c.l)),c=Q[Q.length-1];
+    if(c&&/\b(did|do|does|is|are|was|have|has) (they|their|theirs|that|the other)\b.{0,40}\b(includ\w*|cover\w*|training|support|service|same|experience|guarantee)/.test(l)&&(sc.hidden||[]).some(h=>/compet/.test(h.id||''))){out(sol(f0),V('inc',"You know what, I'm not sure it did. If yours covers that and theirs doesn't, put it in writing. I can use that.","Good question. Not that I remember, no. That's exactly the kind of thing I'd need to show my director."));return done()}
+    if(/\bwho (makes|has|takes|signs|decides|approves)\b/.test(l)){const h=(sc.hidden||[]).find(h=>/decision/.test(h.id||'')),t=h?h.reveal:((sc.kb||{}).decide||[]).find(x=>!X.rec.some(r=>r.includes(x)));if(t){if(h)st.revealed[h.id]=true;out(h?h.owner||0:sol(f0),t);return done()}}
+    const wk=(sc.hidden||[]).find(h=>/weak/.test(h.id||''));
+    if(c&&wk&&/\b(they|their|them|the other)\b/.test(l)&&/\b(done|experience|before|rollouts?|fails?|failed|late|delay\w*|reliable|risk\w*|track record|retail)\b/.test(l)){st.revealed[wk.id]=true;out(wk.owner||0,X.rec.some(r=>r.includes(wk.reveal))?V('wk3',"Like I said, that part does worry me. It's the strongest thing you've got, if I'm honest.","Then I'm the one explaining it to my boss. So yes, it's on my mind."):wk.reveal);return done()}
+    if(/\b(can|could|shall|should) we (agree|settle|shake)|(do|have) we (have|got) a deal|are we (agreed|good|done)\b/.test(l)){const ag=(sc.issues||[]).filter(i=>(st.agreed||{})[i.id]!=null),o=openI(sc,st);
+      if(ag.length&&!o.length){out(sol(ag[0]),V('yad',`We already have. ${cap(ag.map(i=>ofr(i,st.agreed[i.id])+' on '+lab(i)).join(', '))}. I'm happy with that.`,`Yes, we're good. ${cap(ag.map(i=>ofr(i,st.agreed[i.id])+' on '+lab(i)).join(', '))}. Consider it done.`));return done()}
+      if(f0){const v=st.issues[f0.id].pos;st.issues[f0.id].raised=true;X.pend={id:f0.id,v,k:'ask'};out(sol(f0),`At ${ofr(f0,v)} on ${lab(f0)}, yes, right now. Can you live with that?`);return done()} }
+    if(/\bour (price|quote|offer|number|proposal) (is|'s) (already )?(very |really |quite )?(fair|reasonable|good|competitive|right|honest)/.test(l)){out(sol(f0),V('fairp',`Maybe it is. But fair compared to what? That's the first thing my boss is going to ask me.`,`I'm not saying it isn't. I'm saying I have to defend it. What would you tell them, if you were me?`));return done()}
+    if(c&&!called&&!/^(why|flex|ask_final|pos|summary|repeat|start|shoes|noagree|samescope|ask_worry|agree|time)$/.test(c.a)&&!named(sc,st,c.l).length){const b=lookup(sc,st,X,c.l,sol(f0));if(b&&(b.h&&b.s>=3||b.kb&&b.s>=2)){if(b.h)st.revealed[b.h.id]=true;out(b.p,b.txt);return done()}}
+    if(f0&&X.last[f0.id]==null&&/\b(in the middle|half ?way|split the difference)\b/.test(l)){st.issues[f0.id].raised=true;out(sol(f0),V('mid',`The middle of what, though? You haven't given me a number yet. What's yours?`,`Maybe. But I need to know where you're starting from. What's your number?`));return done()}
+    if(/\b(step by step|in (stages|phases|steps)|phase it|gradually|one step at a time|start small)\b/.test(l)){out(sol(f0),V('stg',`In stages, you mean? That could work. What would the first stage look like, and what would I be paying for it?`,`I'm open to that. It's easier to sell upstairs, too. How would you split it?`));return done()}
+    if(f0&&!c&&/\b(protect|keep|cover|lose|losing|hurt|kill\w*)\b.{0,20}\b(margins?|profits?|money|costs?)\b/.test(l)){out(sol(f0),V('mgn',X.last[f0.id]!=null?`I get it, nobody wants you losing money on this. So if ${ofr(f0,X.last[f0.id])} is where it stops hurting, what else can you put on the table?`:`Sure, and I'm not asking you to lose money on it. So what number still works for you?`,`Fair. I'd say the same in your seat. Where's the line for you?`));return done()}
+  }
   const tradeFor=live[0]?live[0].is:f0;
   if(u.tr.length&&tradeFor){const a=X.trade[tradeFor.id]=X.trade[tradeFor.id]||[];u.tr.forEach(t=>{if(!a.includes(t))a.push(t)})}
   if(fc&&fc.k!=='worry'&&!X.facts.some(x=>x.k===fc.k&&x.e===fc.e)){X.facts.push(fc);if(f0)st.flags['why_'+f0.id]=true}
@@ -20345,7 +20374,7 @@ function reply(core,outer,sc,st,text,opts){
     const bb=c.a==='pos'&&!named(sc,st,c.l).length&&lookup(sc,st,X,c.l,sp);
     if(c.a==='pos'&&i&&!(bb&&bb.s>=3)){st.issues[i.id].raised=true;X.pend={id:i.id,v:g,k:'demand'};out(sp,V('ps',`Well, ${posTxt(i,g)}. What did you have in mind?`,`Right now? ${cap(posTxt(i,g))}. I'm guessing that's not what you wanted to hear.`,`${cap(posTxt(i,g))}. Your turn.`));return done()}
     const hc=c.a==='cause'&&(sc.hidden||[]).find(h=>h.id==='cause'||/caus|happen|went wrong/.test(h.keys||''));const b=hc?{txt:hc.reveal,h:hc,p:hc.owner||0,s:9}:/^(cause|prevent|guar|resp|fix)$/.test(c.a)?null:lookup(sc,st,X,c.l+(c.a==='time'?' when long':''),sp);
-    if(b){if(b.h)st.revealed[b.h.id]=true;out(b.p,c.a==='cause'?(X.qs.ca?V('ca2','Like I said, part of that is on us. I can walk you through the details in writing.','I\'ve told you what I know so far. I\'d rather spend the time on fixing it.'):(X.qs.ca=1,X.rec.some(r=>r.includes(b.txt))?'Like I said, we should have caught it. I\'ll get you the full report in writing.':'I owe you a straight answer on that. '+b.txt)):pre(V('lk','','Well, ','Honestly, ','To be fair, '),b.txt));const ag=(sc.agenda||[]).find(a=>!X.asked.includes(a.text)&&(a.p||0)===b.p);if(ag&&X.n%2===0&&!/\?/.test(b.txt)){X.asked.push(ag.text);out(b.p,V('agp','','Let me ask you something too. ')+cap(ag.text.replace(/^(So|And|Now),? /,'')))}return done()}
+    if(b){if(b.h)st.revealed[b.h.id]=true;out(b.p,c.a==='cause'?(X.qs.ca?V('ca2','Like I said, part of that is on us. I can walk you through the details in writing.','I\'ve told you what I know so far. I\'d rather spend the time on fixing it.'):(X.qs.ca=1,X.rec.some(r=>r.includes(b.txt))?'Like I said, we should have caught it. I\'ll get you the full report in writing.':'I owe you a straight answer on that. '+b.txt)):pre(/^(alright|okay|honestly|to be fair|well|yes|no|frankly|look)\b/i.test(b.txt)?'':V('lk','','Well, ','Honestly, ','To be fair, '),b.txt));const ag=(sc.agenda||[]).find(a=>!X.asked.includes(a.text)&&(a.p||0)===b.p);if(ag&&X.n%2===0&&!/\?/.test(b.txt)){X.asked.push(ag.text);out(b.p,V('agp','','Let me ask you something too. ')+cap(ag.text.replace(/^(So|And|Now),? /,'')))}return done()}
     const R={cause:"We're still piecing it together, but it happened on our side. I'm not going to hide behind anyone.",fix:i?`What I can offer right now is this: ${posTxt(i,g)}. Is that workable for you?`:"We've got people on it now. Let me get you a proper plan, not a promise.",time:i&&/days/.test(i.unit||'')?`Realistically, ${posTxt(i,g)}. When do you actually need it?`:"I'd rather check than guess. When do you need it by?",resp:"We could argue about that all day. I'd rather fix it, and I'm the one who'll own that. Call me directly.",guar:"I won't promise you perfect. But I'll put it in the contract, so you're covered if we miss.",prevent:"We're adding a second check before anything goes out. I should've had that in place already."};
     out(sp,R[c.a]||V('dk',"Good question. I don't want to guess, so let me check and email you tonight. Is it important for what we decide today?","You've got me there, I'd have to look that up. What's making you ask?","Hmm, I'm not the right person for that one. I'll find out who is. Can we keep going in the meantime?","Honestly? I hadn't thought about that. Tell me why it matters to you."));return done() }
 
@@ -20370,7 +20399,7 @@ function reply(core,outer,sc,st,text,opts){
   if(talkEnd){const o=openI(sc,st),ag=Object.values(st.agreed||{}).some(x=>x!=null);end=/bye|see you|soon|have a|time/.test(l)||X.wrapped||!o.length;out(sol(f0),ag&&!o.length?`Thanks, ${me()}. Really glad we got there. I'll send everything over in writing.`:ag?`Thanks, ${me()}. Good progress today. We still need to close ${lab(o[0])}, so let's talk again soon.`:X.wrapped?`Speak then, ${me()}. Take care.`:o.length?`Thanks, ${me()}. We didn't get there today, but I don't think we're miles apart. Let's both have a think.`:`Thanks, ${me()}. Talk soon.`);return done()}
   if(u.has('letdown')&&f0){out(sol(f0),V('ld',`I know, and I'm not enjoying this part either. I do want this to work. What would make it feel fair to you?`,`Yeah, I can tell. Look, I'm not trying to squeeze you. Where would you need ${lab(f0)} to be?`));return done()}
   const rj=u.has('reject')||u.has('doubt')||u.has('no')||figs.some(f=>f.rej);
-  if(fc){const i=f0,sp=fc.k==='track'&&P.length>1?Math.max(0,P.findIndex(p=>p.stance==='ally')):sol(i);
+  if(fc){const i=f0&&X.last[f0.id]==null?(openI(sc,st).find(x=>X.last[x.id]!=null)||f0):f0,sp=fc.k==='track'&&P.length>1?Math.max(0,P.findIndex(p=>p.stance==='ally')):sol(i);
     if(fc.k==='track')out(sp,fc.e?V('ft',`${cap(fc.e)}? That's quicker than I expected, actually. Did anything go wrong along the way?`,`Wait, ${fc.e}? Okay, that's impressive. Who was running that on your side?`):V('ft2',`That does count for something. Can you give me an example?`,`Okay, good. Who could I call to ask about that?`));
     else if(fc.k==='cost')out(sp,`${fc.n?`${fc.n}%? Ouch.`:'Yeah, everyone\'s feeling that.'} I believe you. The trouble is, my budget didn't go up with it. ${i?(X.last[i.id]!=null?`So what's the lowest you can live with on ${lab(i)}?`:`What number were you hoping for?`):''}`);
     else if(fc.k==='value')out(sp,V('fv',`That's true, and I'm not ignoring it. But on paper, all my director sees is the number. How do I put a value on that?`,`Fair, that is worth something. How much would it cost us to buy that separately?`));
@@ -20383,6 +20412,7 @@ function reply(core,outer,sc,st,text,opts){
   if(u.has('empathy')){const pressed=u.cs.length===1;out(sol(f0),V('em','I appreciate that.','Thanks, that helps.','Good, then we understand each other.')+(f0?' '+(X.last[f0.id]!=null?V('em2',`So how do we get from ${ofr(f0,X.last[f0.id])} to something we both like?`,`So, what's your next move?`):V('em3',`So what can you do on ${lab(f0)}?`,`So where would you like to land on ${lab(f0)}?`)):''));return done()}
   if(!openI(sc,st).length&&(sc.issues||[]).length){if(X.wrapped>1){end=true;out(sol((sc.issues||[])[0]),`Great. Thanks, ${me()}. Good working with you.`);return done()}X.wrapped=2;out(sol((sc.issues||[])[0]),V('wrap',`Then I think we're done. I'll put it in writing and send it over tomorrow. Anything else on your mind?`,`Great. Let me get the paperwork moving. Is there anything we've missed?`));return done()}
   if(u.has('social')||u.has('greet')||u.has('howru')){const sl=u.cs.filter(c=>c.a==='social').map(c=>c.l).join(' ');out(to,(u.has('howru')?V('hru',"Pretty good, thanks.","Not bad, thanks for asking."):sl?social(X,sl):'Hey.')+' '+(f0?`Okay, back to ${lab(f0)} before we run out of time. ${X.last[f0.id]!=null?'Any movement on your side?':'What are you thinking?'}`:X.lastQ||''));return done()}
+  if(f0&&X.last[f0.id]!=null&&/\b(agree|agreed|deal|accept|go with (that|it)|do (that|it)|settle)\b/.test(l)&&!/\b(can'?t|cannot|don'?t|won'?t|not)\b/.test(l)){const v=st.issues[f0.id].pos;X.pend={id:f0.id,v,k:'ask'};out(sol(f0),V('cfm',`So we're saying ${ofr(f0,v)} on ${lab(f0)}? Just want to be sure before I write it down.`,`${cap(ofr(f0,v))} on ${lab(f0)}, then. Have I got that right?`));return done()}
   if((u.has('yes')||u.has('agree'))&&X.lastQ0){out(sol(f0),V('ys','Okay, good. Tell me more, then.',"Good. So how would that look, in practice?",'All right. Go on.'));return done()}
   {const b=lookup(sc,st,X,l,sol(f0));if(b&&b.s>2.3){if(b.h)st.revealed[b.h.id]=true;out(b.p,b.txt);return done()}}
   {const ag=(sc.agenda||[]).find(a=>!X.asked.includes(a.text)&&!X.rec.some(r=>r.includes(a.text)));
@@ -20431,7 +20461,7 @@ const q=u.cs.some(c=>c.q),has=r=>r.test(l),i=f0,L1=i?lab(i):'this',df=i&&(i.defe
     if(has(/are you (serious|kidding|joking)|you'?re (kidding|joking)|^seriously|^come on\b/))return {t:V('sr','I wish I was joking. But that\'s where I have to start, not necessarily where I finish.','Ha, I know how it sounds. Try me, though. What\'s realistic for you?')};
     if(has(/you'?re (so |very |really |pretty )?(tough|good at this|hard|stubborn|a tough|impossible)|tough negotiator|hard bargain/))return {t:V('tg','Ha, I\'ll take that as a compliment. You\'re not exactly making it easy for me either. So, where were we?','Occupational hazard. But I\'m enjoying this more than I should. Your move.')};
     if(!q&&has(/(higher|lower|more|less|bigger|worse) than (i|we) (was |were |had |have )?(expect|thought|hop|plan|budget)/))return {t:'I thought you might say that. What were you expecting?'};
-    if(has(/asking (for )?(a lot|too much)|lot to ask|big ask/))return {t:'I know I am. I\'d rather ask and hear no than wonder about it later. Which part bothers you most?'};
+    if(has(/asking (for )?(a lot|too much)|lot to ask|big ask/))return {t:'I know it is. I\'d rather ask and hear no than wonder about it later. Which part bothers you most?'};
     if(has(/saw (that|it) coming|(i|we) (figured|thought so|knew it|expected that)|no surprise/))return {t:'Ha, am I that predictable? Then you\'ve probably got an answer ready.'};
     if(has(/my word\b|trust me|i promise/))return {t:'I want to believe you, I do. But I have to show someone else more than a promise. What can you put on paper?'};
     if(!q&&has(/walk away|no deal|we'?re done here|i'?ll pass|call it off/))return {t:'Hold on, let\'s not do that yet. I don\'t think we\'re that far apart. What would keep you at the table?'};
@@ -20459,13 +20489,13 @@ function fix(sc,st,X,u,out,done,V,to,fc,setEnd){const l=u.l,p=X.prom,has=k=>u.ha
   if(has('apology')&&!L.sorry){L.sorry=1;A.push(V('ap',"Okay. Thank you for saying that.","I appreciate that. I do."))}
   else if(has('apology')||/should have (told|called)/.test(l))A.push(V('ap2',"Yes, you should have. Finding out from my own team was the worst part.","I know you're sorry. Right now I need to know what happens next."));
   if(hit.cause&&!L.cause){L.cause=1;A.push(/sick|covered|nobody|one (person|of our)|on leave|vacation/.test(l)?"So one person was out and the whole thing stopped? That worries me more than the delay, honestly.":/approv|internal/.test(l)?"So it got stuck on someone's desk. Okay. I just wish you'd told me then.":"Okay, at least now I know. Why didn't anyone tell me?")}
-  if(hit.prevent&&!L.prevent){L.prevent=1;A.push('Good. I\'ll hold you to that.')}
+  if(hit.prevent&&!L.prevent&&!(hit.contact&&!L.contact)){L.prevent=1;A.push('Good. I\'ll hold you to that.')}
   if(/not going to promise|can'?t promise|won'?t promise|be (honest|straight|realistic)/.test(l))A.push(V('hon',"Honestly, I'd rather hear that than another promise.","Okay. I respect that."));
   if(commit){const w=what||p.what||'it';const wh=dates.find(x=>x!=='noon')||dates[0],on=/day$/.test(wh)&&!/today/.test(wh)?'by '+cap(wh):wh;p.prevWhat=p.what;p.what=/^(it|everything|all of it|the lot)$/.test(w)?(/^(all|the)/.test(w)?'everything':w):'the '+w.replace(/^the /,'');const had=p.when;p.when=on;const wd=x=>/day$/.test(x)&&x!=='today'?'by '+cap(x):x;L.dates=(L.dates||[]).concat(pairs.length?pairs.map(x=>[x[0],wd(x[1])]):[[p.what,on]]);if(p.what!=='the plan')L.date=1;if(pairs.length){p.what=pairs[0][0];p.when=wd(pairs[0][1])}
     A.push(p.what==='the plan'?`${cap(on)}. Good, I'll look out for it.`:had||pairs.length>1?`So ${listAnd(L.dates.slice(-2).map(x=>x[0]+' '+x[1]))}. I'm writing that down.`:V('cm',`${p.what==='it'?'':cap(p.what)+' '}${p.what==='it'?cap(on):on}. Okay, that's something I can take to my boss.`,`${cap(on)}? Okay. That's the first real date I've heard.`));if(!L.back){L.back=1;q=had||p.what==='the plan'?'':'What happens if that slips?'}}
   if(/(date|that|it) (won'?t|isn'?t going to|will not) (move|change|slip)|date is firm|locked in/.test(l))A.push('Good. That\'s what I needed to hear.');
   if(/backup date|any (room|slack|buffer)|push (the )?(launch|date)|move the (launch|date)/.test(l))A.push('No. The launch is the launch. If it moves, it\'s not my decision, and I don\'t want to be in that meeting.');
-  if(/(heard|know|see|understand) you'?re (not happy|upset|angry|frustrated)/.test(l)&&!A.length)A.push('You heard right.');
+  if(/(heard|know|see|understand) you'?re (not happy|upset|angry|frustrated)/.test(l)&&!A.length)A.push('Good. I wasn\'t sure that had come across.');
   if(/worst case|rough cut|backup plan|plan b/.test(l))A.push("Okay, that helps. A rough version on time beats a perfect one that's late.");
   if(/my word\b|i promise|trust me/.test(l)&&!commit)A.push("Okay. I'm going to hold you to that.");
   if(/how('?s| is| are) (your|the) (boss|ceo|team|management)/.test(l))A.push("Not great. She asks me about it every single day, and I'm running out of answers.");
@@ -20579,6 +20609,7 @@ const _rr=renderReport; renderReport=function(r){ let img=''; try{ if(S&&S.ended
   const out=_rr.apply(this,arguments); try{ if(r&&r.deal&&r.deal.rows&&r.deal.rows.length) $('repBody').insertAdjacentHTML('afterbegin',paperHTML({...r.deal,img},{end:1,un:!r.deal.notes})) }catch(e){} return out };
 const kv=$('lpKv'); if(kv){ const f=el('div','kvF','<div data-t="Client meeting">The Price Push</div><div data-t="Contract">The Redline Round</div><div data-t="Escalation">The Missed Deadline</div>'); f.className='kvf'; kv.appendChild(f) }
 const lv=q('#room .rbar .btn.danger'); lv.innerHTML='Leave<span class="pcx">&amp; debrief</span>';
+{ const t=$('typeIn'); const ph=()=>{ t.placeholder=mob()?'Or type here':'Or type your reply and press Enter' }; ph(); addEventListener('resize',ph); new MutationObserver(ph).observe(document.documentElement,{attributes:true,attributeFilter:['class']}) }
 /* room guide follows the new layout */
 const _tbd=tourBuild; tourBuild=function(){ return _tbd().map(s=>{ if(s.sel==='#bBtn2,#bBtn') s.sel='#bBtn'; if(s.sel==='#bPanel'){ s.next=()=>toggleBrief(false) } if(s.sel==='#tiles') s.b=s.b.replace('A green ring shows','A yellow label shows'); if(s.sel==='.side .tabs') return {sel:'#btTools',h:'Agreement and transcript',b:'Agreement fills in as you negotiate. Transcript keeps everything that was said, word for word.'}; return s }) };
 })();
@@ -20588,6 +20619,6 @@ const _tbd=tourBuild; tourBuild=function(){ return _tbd().map(s=>{ if(s.sel==='#
 function chk(){if(!/^https?:/.test(location.protocol)||Date.now()-last<60000)return;last=Date.now();
 fetch(location.pathname,{cache:'no-store'}).then(function(r){if(!r.ok||!r.body)return;var rd=r.body.getReader(),t='';return rd.read().then(function f(x){t+=new TextDecoder().decode(x.value||new Uint8Array());if(!x.done&&t.length<2000)return rd.read().then(f);try{rd.cancel()}catch(e){}var m=t.match(/pz-build" content="([^"]+)"/);if(m&&m[1]!==V&&!document.getElementById('pzNew')){var b=document.createElement('button');b.id='pzNew';b.textContent='New version available. Tap to refresh';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};document.body.appendChild(b)}})}).catch(function(){})}
 setTimeout(chk,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});window.addEventListener('pageshow',function(e){if(e.persisted){last=0;chk()}});
-var p=document.querySelector('#settings .pane');if(p){var d=document.createElement('div');d.className='pz-ver';d.textContent='Version '+V;p.appendChild(d)}})();</script>
+var p=document.querySelector('#settings .pane');if(p){var d=document.createElement('div');d.className='pz-ver';d.textContent='Version '+V;p.appendChild(d);var m=document.createElement('div');m.id='pzMic';m.className='pz-ver';p.appendChild(m)}})();</script>
 </body>
 </html>
