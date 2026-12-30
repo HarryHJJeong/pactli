@@ -1,10 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pz-build" content="P28, 2026-12-30">
+<meta name="pz-build" content="P29, 2026-12-30">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pactliz">
 <script>/* PC/Mobile view, applied before first paint */(function(){try{var v=JSON.parse(localStorage.getItem('pactli_view')||'"auto"');var small=Math.min(screen.width,screen.height)<760;var m=v==='mobile'||(v==='auto'&&(small||innerWidth<760));if(m)document.documentElement.classList.add('mob');if(v==='pc'&&small)document.querySelector('meta[name=viewport]').content='width=1280';}catch(e){}})();</script>
 <title>Pactliz</title>
 <meta name="description" content="Business English meeting and negotiation simulator with voice counterparts">
@@ -2197,6 +2201,10 @@ html.mob #landing .kvf{display:none}@media (max-width:1180px){#landing .kvf{disp
 html.mob .pcx{display:none}
 #room .rbar .btn.danger{gap:.3em}
 html.mob .btt{padding:0 13px}html.mob #room .tile,html.mob #room .tile:nth-child(n):not(.you){padding:0;min-height:0;background:none;width:36px;height:36px}html.mob #room .tile .nm{display:none}html.mob #room .tile .av,html.mob #room .tile:nth-child(n):not(.you) .av{width:36px;height:36px}html.mob #room .tiles{gap:5px}html.mob #room .tour-q{display:none}html.mob #btTools{gap:6px}
+:root{--sat:env(safe-area-inset-top,0px)}
+html.mob body{padding-top:var(--sat)}html.mob #room{margin-top:calc(0px - var(--sat));padding-top:var(--sat);box-sizing:border-box}
+html.mob #landing .lp-nav{top:var(--sat)}
+html.full .view-pill{display:none}
 </style>
 </head>
 <body>
@@ -20612,6 +20620,33 @@ const lv=q('#room .rbar .btn.danger'); lv.innerHTML='Leave<span class="pcx">&amp
 { const t=$('typeIn'); const ph=()=>{ t.placeholder=mob()?'Or type here':'Or type your reply and press Enter' }; ph(); addEventListener('resize',ph); new MutationObserver(ph).observe(document.documentElement,{attributes:true,attributeFilter:['class']}) }
 /* room guide follows the new layout */
 const _tbd=tourBuild; tourBuild=function(){ return _tbd().map(s=>{ if(s.sel==='#bBtn2,#bBtn') s.sel='#bBtn'; if(s.sel==='#bPanel'){ s.next=()=>toggleBrief(false) } if(s.sel==='#tiles') s.b=s.b.replace('A green ring shows','A yellow label shows'); if(s.sel==='.side .tabs') return {sel:'#btTools',h:'Agreement and transcript',b:'Agreement fills in as you negotiate. Transcript keeps everything that was said, word for word.'}; return s }) };
+})();
+/* P29: full screen after sign in, so it feels like an installed app */
+(function(){
+const D=document, root=D.documentElement, req=root.requestFullscreen||root.webkitRequestFullscreen, ios=/iPhone|iPod/i.test(navigator.userAgent);
+const solo=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const cur=()=>D.fullscreenElement||D.webkitFullscreenElement, can=!!req&&!ios&&(D.fullscreenEnabled!==false||!!D.webkitFullscreenEnabled);
+const want=()=>LS.get('pactliz_full',true)!==false;
+let own=false, paused=false, pend=null;   /* own: we closed it. paused: the learner closed it, so leave it closed until they ask again */
+function enter(){ if(!can||solo()||cur()) return; try{ const p=req.call(root,{navigationUI:'hide'}); if(p&&p.then) pend=p.catch(()=>{}).then(()=>{ pend=null }) }catch(e){} }
+function leave(){ if(pend){ pend.then(leave); return } if(!cur()) return; own=true; try{ const p=(D.exitFullscreen||D.webkitExitFullscreen).call(D); if(p&&p.catch) p.catch(()=>{}) }catch(e){} }
+function paint(){ const on=!!cur(); root.classList.toggle('full',on); const s=$('setFull'); if(s) s.classList.toggle('on',can?want()&&!paused:false); const b=$('fullBtn'); if(b) b.textContent=on?'Exit full screen':'Full screen' }
+function set(on){ LS.set('pactliz_full',on); paused=false; on?enter():leave(); paint() }
+window.PZFull={set,toggle(){ cur()?(paused=true,leave(),paint()):set(true) },state:()=>({on:!!cur(),want:want(),paused,can})};
+/* the browser only allows this on a tap, so ask at the moment Sign in is pressed */
+const _dl=doLogin; doLogin=async function(){ const ok=$('lgId').value.trim()&&$('lgPw').value; paused=false; if(ok&&want()) enter(); await _dl.apply(this,arguments); if(!authed()) leave(); paint() };
+const _lo=logout; logout=function(){ const r=_lo.apply(this,arguments); leave(); return r };
+/* already signed in from last time: the first tap opens it */
+D.addEventListener('click',e=>{ if(!can||cur()||paused||!want()||!authed()) return; if(e.target.closest&&e.target.closest('#setFull,#fullBtn,#lgBtn,a[href],input[type=file],.drop')) return; enter() },true);
+let away=0; D.addEventListener('visibilitychange',()=>{ away=Date.now() }); addEventListener('blur',()=>{ away=Date.now() });
+const ch=()=>{ if(!cur()){ const sys=own||D.hidden||Date.now()-away<1200||(typeof recOn!=='undefined'&&recOn); if(!sys&&authed()){ paused=true; toast('Full screen is off. Turn it back on in Settings.',3200) } own=false } paint() };
+D.addEventListener('fullscreenchange',ch); D.addEventListener('webkitfullscreenchange',ch);
+/* controls */
+const row=$('setCap')&&$('setCap').closest('.toggle');
+if(row&&!solo()) row.insertAdjacentHTML('afterend',can?'<div class="toggle"><div>Full screen<small>Open like an app after you sign in</small></div><button class="sw" id="setFull" aria-label="Full screen" onclick="PZFull.set(!this.classList.contains(\'on\'))"></button></div>':'<div class="toggle"><div>Full screen<small>On iPhone, tap Share, then Add to Home Screen, and open Pactliz from there.</small></div></div>');
+const sb=D.querySelector('#sidebar .sbtns'); if(sb&&can&&!solo()) sb.insertAdjacentHTML('afterbegin','<button id="fullBtn" onclick="PZFull.toggle()">Full screen</button>');
+const _os=openSettings; openSettings=function(){ const r=_os.apply(this,arguments); paint(); return r };
+paint();
 })();
 </script>
 <script>/* new-version check: compares this page with the one on the server and offers a refresh */
