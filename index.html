@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="pz-build" content="P34, 2026-12-31">
+<meta name="pz-build" content="P35, 2026-12-31">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -6499,6 +6499,9 @@ async function sendEmail(){
   }catch(e){ toast('Reply failed: '+e.message,4500) }
   $('thTyping').style.display='none'; $('cSend').disabled=false;
 }
+/* a meeting starts from zero, unless a real email thread with this counterpart is still open */
+function pzCarry(c, sc){ try{ if(!c || !c.state || sc.discussion || sc.id==='qa') return false; if(sc.campaign) return true; if(c.status==='closed') return false;
+  const is=(sc.issues||[]).filter(i=>!i.never), ag=c.state.agreed||{}; if(is.length && is.every(i=>ag[i.id]!=null)) return false; return (c.emails||[]).some(e=>e.me) }catch(e){ return false } }
 function resetCase(){
   if(String(curCase).startsWith('cmp-')){ toast('This thread belongs to a campaign. Use "Redo" on the episode instead.',3800); return }
   if(!confirm('Reset this case? The email thread and everything agreed so far will be cleared.')) return;
@@ -6555,7 +6558,7 @@ function startMeeting(){
   { const c=getCase(sc.id); if(c){ c.difficulty=cfg.difficulty; putCase(c);
       S.emailCtx = c.emails.slice(-8).map(e=>`[${e.me?'LEARNER':e.from}] Subject: ${e.subject}\n${e.body.slice(0,700)}`).join('\n---\n');
       S.emailSent = c.emails.filter(e=>e.me).length; } }
-  S.sc = sc; { const c0=getCase(sc.id,false); S.eng = c0 ? caseState(c0, sc) : rehydrate(newEngineState(sc), sc); S.eng.closing=false; S.eng.endNow=false; S.eng.flags.allDone=false; S.eng.flags.patienceWarn=false; S.eng.expect=null; S.eng.turn=0; S.eng.learnerTurns=[]; S.eng.events=[]; S.eng.phase=0; S.eng.qI=0; S.eng.presWords=0; S.eng.pressureUsed=0; S.eng.questions=0; S.eng.openQs=0; S.eng.proposals=0; ['agenda','summary','next','signpost','unclear','clarified','explained','listening','repWarned','offtopic','commitment','apologyAck','ask','askedBack'].forEach(k=>delete S.eng.flags[k]); Object.values(S.eng.emo).forEach(e=>{ e.patience=Math.max(e.patience,55) }) }
+  S.sc = sc; { const c0=getCase(sc.id,false); S.eng = pzCarry(c0, sc) ? caseState(c0, sc) : rehydrate(newEngineState(sc), sc); delete S.eng.dx; delete S.eng.hx; delete S.eng.p21; S.eng.lastAI=''; S.eng.closing=false; S.eng.endNow=false; S.eng.flags.allDone=false; S.eng.flags.patienceWarn=false; S.eng.expect=null; S.eng.turn=0; S.eng.learnerTurns=[]; S.eng.events=[]; S.eng.phase=0; S.eng.qI=0; S.eng.presWords=0; S.eng.pressureUsed=0; S.eng.questions=0; S.eng.openQs=0; S.eng.proposals=0; ['agenda','summary','next','signpost','unclear','clarified','explained','listening','repWarned','offtopic','commitment','apologyAck','ask','askedBack'].forEach(k=>delete S.eng.flags[k]); Object.values(S.eng.emo).forEach(e=>{ e.patience=Math.max(e.patience,55) }) }
   try{ if(rec){ rec.onend=null; rec.abort() } }catch(e){} rec = initRec(); recOn=false; recDone=true;
   $('rTitle').textContent = S.title; $('rSub').textContent = `${S.tag} · ${dlabel(S.difficulty)} · you are ${S.role}${settings.demo?' · rule-based':' · AI'}`;
   $('tiles').innerHTML = S.personas.map((p,i)=>`
@@ -20360,6 +20363,7 @@ function reply(core,outer,sc,st,text,opts){
       return say2(sol(I),cheap?`You might be right, and I'd hate to be the one who picked them. But I need more than a feeling. What can you give me to make this easy?`:unl(I,ps)?V('pbu',`I know. Our lawyers wrote that, not me. What could you actually sign?`,`Okay, I expected that reaction. So give me a limit you could live with.`):lv!=null?V('pb2',`Maybe. But I'm not doing this for fun, I have to explain it on Monday. ${gapT()} Who moves first?`,`I hear you. I'd be annoyed, too. ${gapT()} Give me one more step and I'll take one as well.`):V('pb1',`Ha, okay. I'd say the same if I were you. So what isn't crazy? Give me a number.`,`I know how it sounds. You don't have to like it, just tell me where you could be.`,`Fair reaction. It's where I start, not where I finish. What did you have in mind?`))}
     if(nf&&nm.length&&I&&h(/\b(impossible|unacceptable|not possible|won'?t work|can'?t (accept|agree|do|sign)|cannot (accept|agree|do|sign)|not acceptable|never (accept|sign|agree)|too (much|risky|high|long|low|strict)|don'?t like)\b/)&&!why){X.focus=I.id;st.issues[I.id].raised=true;X.pend={id:I.id,v:ps,k:'demand'};return say2(sol(I),unl(I,ps)?V('unx',`I thought you'd say that. No limit at all scares everybody. So what limit could you live with?`,`Yeah, I wouldn't sign that either, between us. Where would you put the limit?`):V('nox',`Okay, so not ${ofr(I,ps)}. What would you change it to?`,`That's clear. Then tell me what you'd put there instead.`))}
     if(nf&&h(/\bcap (it|that|this)\b|\b(a|some kind of) (cap|limit)\b/)&&o.some(i=>/liab|breach/.test(low(i.label)))){const i=o.find(i=>/liab|breach/.test(low(i.label)));X.focus=i.id;st.issues[i.id].raised=true;return say2(sol(i),`A cap I can talk about, yes. How high are we talking? Think in months of fees, that's how my side looks at it.`)}
+    if(nf&&h(/\b(what (the (hell|heck|fuck)|on earth)|what are you (even )?talking|makes no sense|doesn'?t make (any )?sense|not what i (said|meant|asked))\b/)&&o.length&&I)return say2(sol(I),V('huh',`Sorry, that came out wrong. We're still on ${L}. ${gapT()} What were you trying to say?`,`My fault, I lost the thread. Let's go back to ${L}. ${gapT()}`));
     if(h(/what'?s (driving|behind) (that|this|the|your)|where (does|is) (that|this) (number|figure)/)&&I&&I.why&&o.includes(I))return say2(sol(I),`${V('drv','Fair question.','Honestly?')} ${cap(String(I.why).replace(/^because /i,''))} What number were you expecting?`);
     if(nf&&!nm.length&&o.length&&h(/\b(clause|section|article|paragraph)\b/)&&h(/mean|explain|walk me|what (is|does|about)|understand|clear/))return say2(sol(o[0]),`I don't know them all by number, to be honest. Is that the one on ${o.slice(0,3).map(lab).join(', or ').replace(/, or (?=.*, or )/,', ')}?`);
     if(nf&&I&&nm.length&&(h(/what (does|do|is|are)\b.{0,40}\b(mean|clause|say)|explain|walk me through|who owns/))){X.focus=I.id;st.issues[I.id].raised=true;X.pend={id:I.id,v:ps,k:'demand'};try{st.flags.explained=(st.flags.explained||0)+1}catch(e){}return say2(sol(I),V('exp','In plain words?','Sure, without the legal language.')+` ${cap(posTxt(I,ps))}. ${cap(String(I.why||'').replace(/^because /i,''))} Is that a problem for you?`)}
@@ -20668,7 +20672,9 @@ const TOPIC=[
  [/\bbenches\b/,t=>t.replace(/\bbeaches\b/gi,'benches')],
  [/\buniforms?\b/,t=>t.replace(/\buniform's\b/gi,'uniforms')],
  [/\bservice credits?\b|\bcredits\b/,t=>t.replace(/\bservice (credit's|critics|edits)\b/gi,'service credits')]];
-function fix(t,sc){t=String(t||'');if(!t)return t;const o=t;try{for(const [r,x] of ALWAYS)t=t.replace(r,x);const T=topic(sc);for(const [r,f] of TOPIC)if(r.test(T))t=f(t,T)||t;t=marks(t.replace(/\s+/g,' ').trim());t=t.charAt(0).toUpperCase()+t.slice(1)}catch(e){return o}return t}
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=q}}return d[b.length]}
+function fix(t,sc){t=String(t||'');if(!t)return t;const o=t;try{const fw=(t.match(/^([A-Za-z]+)[, ]/)||[])[1]||'',fl=fw.toLowerCase();if(fl.length>4&&!/^(hello|because|before|there|their|these|those|about|after|first|honestly|people|please|phones?|right|sorry|thank|thanks|think|today|maybe|really|okay|alright)$/.test(fl))for(const p of (sc&&sc.personas)||[]){const N=String(p.name||'').split(' ')[0],n=N.toLowerCase();if(fl===n)break;if(fl.length<=n.length+3&&(fl.endsWith(n)||lev(fl,'hey'+n)<=2||lev(fl,'hi'+n)<=1)){t='Hey '+N+', '+t.slice(fw.length).replace(/^[, ]+/,'');break}}
+  for(const [r,x] of ALWAYS)t=t.replace(r,x);const T=topic(sc);for(const [r,f] of TOPIC)if(r.test(T))t=f(t,T)||t;t=marks(t.replace(/\s+/g,' ').trim());t=t.charAt(0).toUpperCase()+t.slice(1)}catch(e){return o}return t}
 /* only the engine sees this version; the transcript keeps every word */
 function forEngine(t){let x=String(t||'');try{x=x.replace(/[\u2018\u2019]/g,"'")
    .replace(/\b(um+|uh+|er+|hmm+|ah+)\b,?\s*/gi,'').replace(/,?\s*\b(you know what i mean|if you know what i mean|if that makes sense)\b,?/gi,'').replace(/^((?:so |and |but |well |yeah |okay |ok )*)(let me see|let's see),? (?=\w+ \w+)/i,'$1')
@@ -20783,7 +20789,7 @@ function run(core,sc,st,text,opts){
   const fin_=/\b(final (version|decision|rule|answer|agreement)|to (sum|wrap) (it |this |that )?up|in (summary|conclusion)|so we (all )?(agreed?|decided)|to summari[sz]e)\b/.test(l);if(fin_&&!a.sum)a.sum=true;
   if(a.sum&&!X.pr&&/decision|decided|conclusion/.test(l)){a.sum=false;a.prop=true;a.q=false}
   const allOk=()=>{if(!open().length&&!X.cons){X.cons=1;st.flags.consensus=true;st.flags.decision=true;E('decision','Proposed a decision or compromise.',1);E('consensus','Everyone agreed to the proposal.',1);return true}return false};
-  const invite=()=>{X.inv=X.inv||1;const p=V('inv','Then I think we have something. Could you sum it up for us, so we all leave with the same version?','Good, that sounds like everyone. Can you put it in a sentence or two, just so we have it straight?');return p};
+  const invite=()=>{if(!X.pr||X.n<3)return V('nv',"So what would you actually suggest we do?","What would the rule look like, then?");X.inv=X.inv||1;const p=V('inv','Then I think we have something. Could you sum it up for us, so we all leave with the same version?','Good, that sounds like everyone. Can you put it in a sentence or two, just so we have it straight?');return p};
   const TM=/\b(\d+ ?(am|pm|a\.m|p\.m)|(from|between) \d+|after \d+|before \d+|evenings?|mornings?|weekends?|peak|busy|rush hour|lunch ?time|hours?|night)\b/;
   const next=x=>{ /* somebody else moves the conversation on */
     const i=quiet(x);if(!X.asked[i]&&!(X.pr&&X.ok[i])&&!(X.pr&&X.said[i])){if(!X.said[i]){X.said[i]=1;out(i,V('nx','Can I say something?','Can I jump in?','From where I sit, it looks a bit different.','I see this one every day, so let me add something.')+' '+F[i].why);if(T.length<2||X.n%2)out(i,ask(i));return}
@@ -20796,6 +20802,12 @@ function run(core,sc,st,text,opts){
   const finish=()=>{st.flags.summary=true;ids.forEach(i=>X.ok[i]=1);allOk();E('summary','Summarized the outcome.',1);X.wrap=1;const c=clause(),pre=a.told?V('tol',"You did, sorry. That one's on me. ","Right, sorry, you already said that. "):'';
     out(0,pre+(c?V('rb',`Let me read that back. ${cap(c)}. That's what I'll write down.`,`Got it. ${cap(c)}. I'll send that round to everybody.`):V('sm1',"Yes, that's exactly what I have.","That's it. You said it better than I would have.")));
     const w=ids.filter(i=>i)[0];if(w!=null)out(w,V('sm2',"I can go home happy with that.","I came in expecting an argument, so this is nice.","Good. I can explain that to my people."));out(0,V('sm3',`Anything else before we finish, ${me}?`,'Is there anything we forgot?'));return done()};
+  /* "wait, we haven't even started": take it seriously and go back into the discussion */
+  const huh=/\b(what (the (hell|heck|fuck)|on earth)|what are you (even )?(talking|saying)|(are you|you'?re) (kidding|joking|serious)|makes no sense|doesn'?t make (any )?sense|not what i (said|meant|asked))\b/.test(l),early=/\b(didn'?t|haven'?t|not|never) (even )?(really )?(start|started|begin|begun|discuss|discussed|talk|talked|finish|finished|agreed?)\b|\b(too (early|soon)|slow down|hold on|not (done|finished) yet)\b|\b(keep|continue|still|need to|have to|let'?s) (on )?(discuss|talk|debat)\w*/.test(l);
+  if((huh||early)&&!a.prop&&!X.wrap&&a.n<22){X.inv=0;X.cons=0;X.pend=null;st.flags.consensus=false;const i=quiet(-1),lead=X.last||0;
+    out(lead,huh?V('hu1',"Sorry, that came out wrong. Let's go back to the question.","You're right, I lost the thread there. My fault."):V('hu2',"You're right, let's not rush this.","Fair enough, there's more to talk about.","Okay, I'm not in a hurry either."));
+    const nw=ids.find(k=>!X.said[k]);if(nw!=null){out(nw,view(nw));out(nw,ask(nw))}else{const q=ids.find(k=>!X.asked[k]);if(q!=null)out(q,V('hu3',"Then let me ask you this.","Here's what still bothers me.")+' '+ask(q));else out(i,V('hu4',"So which part do you think we haven't covered?","Where would you like to pick it up again?"))}
+    return done()}
   /* once the room has agreed, whatever they say next is the wrap-up unless it is clearly something else */
   if(X.inv&&!X.wrap&&!a.repeat&&!a.mean&&!a.bye){X.inv++;
     if(a.told||!a.q&&!a.dis&&!a.check&&a.n>=4&&!/\b(one more|another|also|add|wait|actually|before (that|we)|what about|how about|don'?t know|not sure)\b/.test(l)||X.inv>3&&!a.q)return finish();
@@ -20830,7 +20842,7 @@ function run(core,sc,st,text,opts){
     else if(allOk())out(0,invite());else if(open().length&&to>=0){const o=open()[0];out(o,V('ck4','What about me, though?','Hold on, you haven\'t asked me yet.')+' '+want(o))}return done()}
   /* ---- a question from the learner ---- */
   if(a.prop&&X.n<=3&&!X.pr&&/\b(i think|i believe|in my (opinion|view)|i feel)\b/.test(l)&&!/\b(what if|how about|what about|suggest|propose|compromise|only|instead|maybe we|let'?s)\b/.test(l))a.prop=false;
-  if(X.cons&&!a.q&&!a.sum&&!a.check){const i=quiet(X.last);out(a.prop||a.n>5?i:0,a.prop||a.n>5?V('c1',"Sure, let's add that.","Good point, put that in as well.","Yes, that belongs in there, too."):V('c2',"Great.","Good."));out(0,V('c3',"So, how would you put the whole thing in one or two sentences?","Can you wrap that up for us?","Go ahead, sum it up for the group."));return done()}
+  if(X.cons&&X.pr&&X.n>3&&!a.q&&!a.sum&&!a.check){const i=quiet(X.last);out(a.prop||a.n>5?i:0,a.prop||a.n>5?V('c1',"Sure, let's add that.","Good point, put that in as well.","Yes, that belongs in there, too."):V('c2',"Great.","Good."));out(0,V('c3',"So, how would you put the whole thing in one or two sentences?","Can you wrap that up for us?","Go ahead, sum it up for the group."));return done()}
   if(!a.q&&!a.prop&&!think_&&a.n>4&&ids.some(i=>over(l,F[i].ok)>=2))a.prop=true;
   if(/\b(not going to|don'?t want to|rather not|won'?t) (answer|say|talk)/.test(l)){X.pend=null;out(X.last||0,V('na','Fair enough. We can leave that one.','No problem, you don\'t have to.'));next(X.last||0);return done()}
   if(a.q&&!(a.prop&&(/\b(what if|(how|what) about|why don'?t we)\b/.test(l)||/\b(can|could) we\b/.test(l)&&!/\bhow\b/.test(l)||to<0&&!/\b(you|your)\b/.test(l)))){
